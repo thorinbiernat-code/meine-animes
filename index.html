@@ -188,6 +188,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
   <div class="count"><span id="dCount"></span></div>
   <p class="lnote" id="dVerNote" hidden style="margin:-4px 0 10px"></p>
   <div id="dRows"></div>
+  <div id="dChars"></div>
   <div class="grid" id="dGrid" hidden></div>
   <p style="text-align:center"><button class="btn ghost" id="dMore" hidden>Mehr zeigen</button></p>
 </section>
@@ -463,7 +464,7 @@ let mCur=null;
 
 /* ---- Charaktere: Suche nach Namen, Bild, Kurzbio, in welchen Animes ---- */
 let CH=null,CHB={},CHI={},chNorm=null;const chBK={};
-const needCh=()=>{if(CH)return;CH={};fetch('covers/chars-index.json').then(r=>r.ok?r.json():{}).then(j=>{CH=j||{};chNorm=null;route()}).catch(()=>{});
+const needCh=()=>{if(CH)return;CH={};fetch('covers/chars-index.json').then(r=>r.ok?r.json():{}).then(j=>{CH=j||{};chNorm=null;CHBY=null;route()}).catch(()=>{});
   fetch('covers/chars-bio.json').then(r=>r.ok?r.json():{}).then(j=>{CHB=j||{};route()}).catch(()=>{})};
 function chImgLoad(id){const b=Number(id)%100;if(chBK[b])return;chBK[b]=1;fetch(`covers/chars-img/${b}.json`).then(r=>r.ok?r.json():{}).then(j=>{for(const[k,v]of Object.entries(j||{})){try{const u=Uint8Array.from(atob(v),c=>c.charCodeAt(0));CHI[k]=URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))}catch(e){}}route()}).catch(()=>{})}
 const listByAl=()=>{const m={};items.forEach(i=>{const a=EXTRA[i.id]?.al||(i.id.startsWith('al')?i.id.slice(2):'');if(a)m[String(a)]=i});return m};
@@ -471,9 +472,22 @@ function chAnimes(c){const m=listByAl(),out=[],seen=new Set();
   for(const a of c.a||[]){const i=m[String(a)];if(i){if(!seen.has(i.id)){seen.add(i.id);out.push({mine:true,id:i.id,t:i.title})}}else if(CAT[a]&&!seen.has('al'+a)){seen.add('al'+a);out.push({mine:false,id:String(a),t:CAT[a].t})}}
   return out}
 function chMatch(q){if(!CH||!Object.keys(CH).length)return[];if(!chNorm)chNorm=Object.entries(CH).map(([k,c])=>[k,norm(c.n+' '+(c.nn||''))]);
-  const n=norm(q),r=[];for(const[k,t]of chNorm){if(!t.includes(n))continue;const c=CH[k];if(!chAnimes(c).length)continue;r.push(k);if(r.length>=60)break}
+  const n=norm(q),n2=n.replace(/ /g,''),r=[];for(const[k,t]of chNorm){if(!t.includes(n)&&!(n2.length>=4&&t.replace(/ /g,'').includes(n2)))continue;const c=CH[k];if(!chAnimes(c).length)continue;r.push(k);if(r.length>=60)break}
   const m=listByAl();const mineN=k=>(CH[k].a||[]).some(a=>m[String(a)])?0:1;
   const wb=k=>(' '+norm(CH[k].n)).includes(' '+n)?0:1;return r.sort((a,b)=>wb(a)-wb(b)||mineN(a)-mineN(b)||(CH[b].m?1:0)-(CH[a].m?1:0)||CH[a].n.localeCompare(CH[b].n,'de')).slice(0,24)}
+/* Profilbilder: Auswahl bekannter Figuren */
+let MYAV='',avOpen=false;const AVS=[1,17,40,246,45627,40882,40881,126071,127518,127691,127212,138101,176754,126824,11,71,80,73935,124381,27,30];
+const avImg=(av,sz=22)=>{const k=String(av||'').replace(/^c/,'');if(!/^\d+$/.test(k))return'';chImgLoad(k);const u=hd('c',k,CHI[k]||'');return u?`<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:5px">`:''};
+const frAv=name=>{const f2=Object.values(FR).find(x=>x.name===name);return f2?avImg(f2.av):''};
+async function setAv(k){if(!sb||!me||readOnly())return;MYAV='c'+k;const{error}=await sb.from('entries').upsert({user_id:me.id,kind:'anime',item_id:'__profil',data:{title:'__profil',av:MYAV},updated_at:new Date().toISOString()});if(error){fail(error);return}toast('Profilbild gespeichert',false);avOpen=false;route()}
+let CHBY=null;const chOf=al=>{if(!CH||!Object.keys(CH).length)return[];if(!CHBY){CHBY={};for(const[k,c]of Object.entries(CH))for(const a of c.a||[])(CHBY[a]=CHBY[a]||[]).push(k)}return CHBY[al]||[]};
+const vaKey=t=>norm(String(t||'').replace(/\(.*?\)/g,''));
+function charSection(i){const al=String(EXTRA[i.id]?.al||(i.id.startsWith('al')?i.id.slice(2):''));if(!al)return'';needCh();
+  const ks=chOf(al).slice().sort((a,b)=>(CH[b].m?1:0)-(CH[a].m?1:0)||CH[a].n.localeCompare(CH[b].n,'de'));if(!ks.length)return'';
+  const vm={};for(const v of i.va||[]){const r=vaKey(v.r);if(r)vm[r]=v.n}
+  const vaOf=c=>{const n=vaKey(c.n);if(vm[n])return vm[n];const p=n.split(' ');for(const[r,v]of Object.entries(vm)){const q=r.split(' ');if(q.length>1&&p.length>1&&q.every(x=>p.includes(x)))return v}return''};
+  const show=ks.slice(0,40);return`<h2>Charaktere <span class="lnote">${ks.length}</span></h2><div class="rrow" style="margin-top:0"><div class="strip">${show.map(k=>{const c=CH[k];chImgLoad(k);const im=hd('c',k,CHI[k]||'');const va=vaOf(c);
+    return`<div class="po offen"><button class="cvb" data-ch="${esc(k)}" style="all:unset;cursor:pointer;display:block"><div class="cv">${im?`<img src="${im}" alt="" loading="lazy">`:initials(c.n)}</div><b>${esc(c.n)}</b></button>${c.m?'<small>Hauptfigur</small>':''}${va?`<button class="chip" data-va="${esc(va)}" style="margin-top:4px;font-size:12px">🎙 ${esc(va)}</button>`:''}</div>`}).join('')}</div></div>`}
 const chCard=k=>{const c=CH[k];chImgLoad(k);const an=chAnimes(c);return`<button class="po offen" data-ch="${esc(k)}"><div class="cv">${hd('c',k,CHI[k]||'')?`<img src="${hd('c',k,CHI[k]||'')}" alt="">`:initials(c.n)}</div><b>${esc(c.n)}</b><small>${esc(an.slice(0,2).map(x=>x.t).join(' · '))}${an.length>2?' …':''}</small></button>`};
 const bioTxt=t=>String(t||'').replace(/~!([\s\S]*?)!~/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/__|\*\*/g,'').replace(/<[^>]+>/g,'').trim();
 function renderChar(k){needCh();const c=CH&&CH[k];if(!c){$('#cBody').innerHTML='<p class="lnote">Lädt …</p>';return}chImgLoad(k);
@@ -539,11 +553,12 @@ function dMatch(){const n=norm(df.q);if(n&&!catNorm)catMatch('x');
   else if(df.row==='klass')src=src.filter(([k,c])=>c.top&&c.y&&c.y<2000);
   const rank=new Map(src.map(([k],n)=>[k,n]));
   let r=src.filter(([k,c])=>{const sp=SPR['al'+k]||(c.doc&&SPR[c.doc])||{};return(!df.ver||verOk.call(null,sp.de,sp.en,sp.ds,df.ver))}).filter(([k,c])=>(!df.genre||(c.g||[]).some(g=>(GDE[g]||g)===df.genre))&&(!df.year||String(Math.floor((c.y||0)/10)*10)===df.year)&&(!df.typ||(df.typ==='film')===isFilmC(c)));
-  if(n&&!(frq&&!df.fr)){const T=new Map(catNorm);r=r.filter(([k])=>(T.get(k)||'').includes(n))}
+  if(n&&!(frq&&!df.fr)){const T=new Map(catNorm);const all=r;r=r.filter(([k])=>(T.get(k)||'').includes(n));
+    if(n.length>=3){needCh();const have=new Set(r.map(x=>x[0])),ok=new Map(all);for(const ck of chMatch(df.q).filter(k=>CH[k].m).slice(0,12))for(const a of CH[ck].a||[]){const key=String(a);if(!have.has(key)&&ok.has(key)){have.add(key);r.push([key,ok.get(key),ck])}}}}
   const t=(a,b)=>String(a[1].t).localeCompare(String(b[1].t),'de');
   const base=df.sort==='rank'?(a,b)=>rank.get(a[0])-rank.get(b[0]):df.sort==='rel'?(a,b)=>relKey(a[1])-relKey(b[1])||t(a,b):df.sort==='az'?t:df.sort==='alt'?(a,b)=>(a[1].y||9999)-(b[1].y||9999)||t(a,b):(a,b)=>(b[1].y||0)-(a[1].y||0)||t(a,b);
   const rk=([k,c])=>{if(!n)return 0;const ts=[c.t,...(c.n||[])].map(x=>norm(String(x)));return ts.includes(n)?0:ts.some(x=>x.startsWith(n))?1:2};
-  return r.sort((a,b)=>rk(a)-rk(b)||(n&&!!b[1].doc-!!a[1].doc)||base(a,b))}
+  return r.sort((a,b)=>(a[2]?1:0)-(b[2]?1:0)||rk(a)-rk(b)||(n&&!!b[1].doc-!!a[1].doc)||base(a,b))}
 function renderDisc(){const mine=listByAl();renderFrBar();
   if(!Object.keys(CAT).length){$('#dRows').innerHTML='<p class="empty">Katalog wird geladen …</p>';return}
   if(!$('#dGenre').options.length){const gs=[...new Set(Object.values(GDE))].sort((a,b)=>a.localeCompare(b,'de'));$('#dGenre').innerHTML='<option value="">Alle Genres</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');
@@ -551,10 +566,11 @@ function renderDisc(){const mine=listByAl();renderFrBar();
   {const o=Object.entries(FR).map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)}</option>`).join('');const sel=$('#dFr');if(sel.dataset.o!==o){sel.innerHTML='<option value="">Egal</option>'+o;sel.dataset.o=o;sel.value=df.fr}}
   const filt=df.fr||df.row||df.ver||df.genre||df.year||df.typ||df.q.trim().length>=2||df.sort!=='neu';if(df.row)liveMore(df.row);
   $('#dVerNote').hidden=!(df.ver==='de'||df.ver==='omu');$('#dVerNote').textContent='Hinweis: Ob es einen deutschen Dub gibt, weiß ich nur bei rund 1.300 Animes sicher (knapp 400 aus deiner Liste und gut 900 aus dem Katalog). Fehlt ein Anime hier, kann es trotzdem einen geben.';
-  $('#dRows').hidden=!!filt;$('#dGrid').hidden=!filt;
+  $('#dRows').hidden=!!filt;$('#dGrid').hidden=!filt;if(!filt)$('#dChars').innerHTML='';
   if(filt){const r=dMatch();const fk=df.fr||(!df.fr&&frFind(df.q)||[])[0];const fname=fk&&FR[fk]?FR[fk].name:'';
     $('#dCount').innerHTML=`${fname?`<b>Hat ${esc(fname)} geguckt oder guckt gerade</b> · `:df.row?`<b>${esc(ROWN[df.row]||'')}</b> · `:''}${r.length} Animes · <button class="link" id="dReset">${df.row?'Zurück zur Startseite':'Alles zurücksetzen'}</button>`;
-    $('#dGrid').innerHTML=r.length?r.slice(0,dN).map(([k])=>{const c=dCard(k,mine);if(!fk||!FR[fk])return c;const fx=Object.entries(FR[fk].a||{}).find(([id])=>frKey(id)===k);return fx?c.replace('</button>',`<small class="soon">${esc((FRS[fx[1].s]||'').replace('{n}',fname))}${fx[1].r?' · '+'★'.repeat(Math.min(5,fx[1].r)):''}</small></button>`):c}).join('')
+    const cq=df.q.trim();const chs=cq.length>=3&&!fname?chMatch(cq).slice(0,12):[];$('#dChars').innerHTML=chs.length?`<section class="rrow"><header><h3>Charaktere</h3></header><div class="strip">${chs.map(chCard).join('')}</div></section><h3 style="margin:18px 0 8px">Animes</h3>`:'';
+    $('#dGrid').innerHTML=r.length?r.slice(0,dN).map(([k,,ck])=>{let c=dCard(k,mine);if(ck&&CH[ck])c=c.replace('</button>',`<small class="soon">mit ${esc(CH[ck].n)}</small></button>`);if(!fk||!FR[fk])return c;const fx=Object.entries(FR[fk].a||{}).find(([id])=>frKey(id)===k);return fx?c.replace('</button>',`<small class="soon">${esc((FRS[fx[1].s]||'').replace('{n}',fname))}${fx[1].r?' · '+'★'.repeat(Math.min(5,fx[1].r)):''}</small></button>`):c}).join('')
       :`<div style="grid-column:1/-1"><p class="empty">Nichts gefunden.</p>${df.q.trim().length>=2&&me?`<p><button class="btn ghost" id="dFrTry" data-n="${esc(df.q.trim())}">„${esc(df.q.trim())}" als Freund hinzufügen</button> <button class="btn ghost" id="dSelf">Anime selbst eintragen</button></p>`:''}</div>`;$('#dMore').hidden=r.length<=dN;return}
   $('#dMore').hidden=true;$('#dCount').textContent=`${Object.keys(CAT).length.toLocaleString('de-DE')} Animes im Katalog. Stöbere unten oder wähle oben ein Genre.`;loadLive();
   const row=(t,ks,fl)=>{ks=ks.filter(k=>CAT[k]||mine[k]).slice(0,40);return ks.length?`<section class="rrow"><header><h3>${esc(t)}</h3>${fl?`<button class="link" data-dfl='${esc(JSON.stringify(fl))}'>Alle ›</button>`:''}</header><div class="strip">${ks.map(k=>dCard(k,mine)).join('')}</div></section>`:''};
@@ -571,11 +587,11 @@ function renderDisc(){const mine=listByAl();renderFrBar();
   for(const g of['Action','Romance','Comedy','Fantasy','Isekai','Drama','Slice of Life','Sci-Fi','Mystery','Psychological','Horror','Sports','Supernatural','Mecha','Ecchi','Music'])h+=row(GDE[g]||g,byG(g),{genre:GDE[g]||g});
   h+=row('Klassiker vor 2000',top.filter(([k,c])=>c.y&&c.y<2000).sort((a,b)=>(a[1].y||0)-(b[1].y||0)).map(([k])=>k),{row:'klass',sort:'alt'});
   const fr=Object.values(FR);
-  h+=`<section class="frrow"><h3 style="margin:0 0 8px">Freunde</h3>${fr.length?`<p class="lnote" style="margin:0 0 10px">Tippe einen Namen an, um zu sehen, was er oder sie geguckt hat: ${Object.entries(FR).map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:k}))}'>${esc(v.name)}</button>`).join(' ')}</p>`:'<p class="lnote" style="margin:0 0 10px">Noch keine Freunde. Trag den Namen ein, mit dem sich dein Freund angemeldet hat.</p>'}
-</section>`;
+  h+=`<section class="frrow"><h3 style="margin:0 0 8px">Freunde</h3>${fr.length?`<p class="lnote" style="margin:0 0 10px">Tippe einen Namen an, um zu sehen, was er oder sie geguckt hat: ${Object.entries(FR).map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:k}))}'>${avImg(v.av)}${esc(v.name)}</button>`).join(' ')}</p>`:'<p class="lnote" style="margin:0 0 10px">Noch keine Freunde. Trag den Namen ein, mit dem sich dein Freund angemeldet hat.</p>'}
+${me&&!readOnly()?`<div style="margin-top:12px"><b>Dein Profilbild:</b> ${avImg(MYAV,36)||'<span class="lnote">noch keins</span>'} <button class="link" id="dAvBtn">${MYAV?'ändern':'aussuchen'}</button><div id="dAvs" ${avOpen?'':'hidden'} style="display:${avOpen?'flex':'none'};flex-wrap:wrap;gap:8px;margin-top:10px">${AVS.map(k=>`<button data-av="${k}" style="all:unset;cursor:pointer;text-align:center;width:64px"><span style="display:block">${avImg(k,56)||'<span style="display:inline-block;width:56px;height:56px;border-radius:50%;background:#333"></span>'}</span><small style="font-size:11px">${esc(CH&&CH[k]?CH[k].n.split(' ')[0]:'')}</small></button>`).join('')}</div></div>`:''}</section>`;
   $('#dRows').innerHTML=h}
 function renderFrBar(){const el=$('#dFrBar');if(!el)return;const fr=Object.entries(FR);const add=me&&!readOnly()?`<span id="dFrForm" ${fr.length?'hidden':''} style="display:${fr.length?'none':'flex'};gap:8px;flex:1 1 260px"><input id="dFrIn" placeholder="Name des Freundes" maxlength="40" style="flex:1;min-height:40px;font-size:16px"><button class="btn ghost" id="dFrAdd">Hinzufügen</button></span>`:'';
-  el.innerHTML=`<b>👥 Geguckt von:</b> ${fr.map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:df.fr===k?'':k}))}' aria-pressed="${df.fr===k}">${esc(v.name)}</button>`).join(' ')}${fr.length&&add?'<button class="link" id="dFrPlus">+ Freund</button>':fr.length?'':'<span class="lnote">noch keine Freunde.</span>'} ${add}`}
+  el.innerHTML=`<b>👥 Geguckt von:</b> ${fr.map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:df.fr===k?'':k}))}' aria-pressed="${df.fr===k}">${avImg(v.av)}${esc(v.name)}</button>`).join(' ')}${fr.length&&add?'<button class="link" id="dFrPlus">+ Freund</button>':fr.length?'':'<span class="lnote">noch keine Freunde.</span>'} ${add}`}
 const dSet=()=>{dN=60;renderDisc();window.scrollTo(0,0)};
 const dSync=()=>{$('#dFr').value=df.fr;if(df.fr||df.genre||df.year||df.typ||df.ver){$('#dFil').hidden=false}$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
 /* Start-Knopf: alle Suchen und Filter zurücksetzen und zur Startseite */
@@ -587,10 +603,12 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if
 let dqT=0;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{df.q=e.target.value;dN=60;renderDisc()},250)});
 $('#dMore').addEventListener('click',()=>{dN+=60;renderDisc()});
 $('#dFilBtn').addEventListener('click',()=>{const m=$('#dFil');m.hidden=!m.hidden;$('#dFilBtn').setAttribute('aria-expanded',!m.hidden)});
-$('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dFrPlus'){const f2=$('#dFrForm');f2.hidden=false;f2.style.display='flex';$('#dFrIn').focus();return}if(e.target.id==='dFrAdd'){if(await addFriendByName($('#dFrIn').value))$('#dFrIn').value='';return}
+$('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dAvBtn'){needCh();avOpen=!avOpen;renderDisc();return}
+  {const av=e.target.closest('[data-av]');if(av){await setAv(av.dataset.av);return}}if(e.target.id==='dFrPlus'){const f2=$('#dFrForm');f2.hidden=false;f2.style.display='flex';$('#dFrIn').focus();return}if(e.target.id==='dFrAdd'){if(await addFriendByName($('#dFrIn').value))$('#dFrIn').value='';return}
   if(e.target.id==='dFrTry'){await addFriendByName(e.target.dataset.n);return}
   if(e.target.id==='dSelf'){openDlg();return}if(e.target.id==='dReset'){goHome();return}
   const fl=e.target.closest('[data-dfl]');if(fl){Object.assign(df,{row:'',sort:'neu',fr:''},JSON.parse(fl.dataset.dfl));dSync();dSet();return}
+  const ch=e.target.closest('[data-ch]');if(ch){go('ch/'+ch.dataset.ch);return}
   const c=e.target.closest('[data-cat]');if(c){go('c/'+c.dataset.cat);return}const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 if(!location.hash&&!/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#e');
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
@@ -631,7 +649,7 @@ let frIdx=null,frIdxOf=null;
 function friendsOf(id){if(frIdxOf!==FR||!frIdx){frIdx={};frIdxOf=FR;for(const fr of Object.values(FR))for(const[k,x]of Object.entries(fr.a||{})){const key=frKey(k)||k;(frIdx[key]=frIdx[key]||[]).push({n:fr.name,...x})}}
   const key=frKey(id)||id;const seen=new Set();return(frIdx[key]||[]).filter(x=>!seen.has(x.n)&&seen.add(x.n))}
 const FS={geguckt:'hat geguckt',angefangen:'guckt gerade',offen:'will gucken'};
-function friendLine(x){return`<li><b>${esc(x.n)}</b> ${esc(FS[x.s]||'')}${x.p?' · '+esc(x.p):''}${x.r?' · '+'★'.repeat(Math.min(5,x.r)):''}${x.fav?' · ♥':''}${x.rec?`<q>${esc(x.rec)}</q>`:''}</li>`}
+function friendLine(x){return`<li>${frAv(x.n)}<b>${esc(x.n)}</b> ${esc(FS[x.s]||'')}${x.p?' · '+esc(x.p):''}${x.r?' · '+'★'.repeat(Math.min(5,x.r)):''}${x.fav?' · ♥':''}${x.rec?`<q>${esc(x.rec)}</q>`:''}</li>`}
 function renderFriends(){const ns=Object.entries(FR);$('#friendList').innerHTML=ns.length?'Freunde: '+ns.map(([k,v])=>`${esc(v.name)}<button class="fx" data-delf="${esc(k)}" aria-label="${esc(v.name)} entfernen">×</button>`).join(', '):'Noch keine Freunde geladen.';
   $('#ffriend').innerHTML='<option value="">Egal</option>'+ns.map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)} hat geguckt</option>`).join('');$('#ffriend').value=f.friend||''}
 function renderRows(){
@@ -665,7 +683,7 @@ function renderList(){if(!$('#ffriend').options.length)renderFriends();
   if(browse)renderRows();
   const nf=[f.ver,f.typ,f.cont,f.lang,f.fav,f.fsk,f.year,f.top,f.friend].filter(Boolean).length;$('#moreBtn').textContent=nf?`Mehr Filter (${nf})`:'Mehr Filter';
   if($('#q').value!==f.q)$('#q').value=f.q;
-  {const fr=Object.entries(FR);$('#lFrBar').hidden=!fr.length;$('#lFrBar').innerHTML=fr.length?`<b>👥 Hat auch geguckt:</b> ${fr.map(([k,v])=>`<button class="chip" data-lfr="${esc(k)}" aria-pressed="${f.friend===k}">${esc(v.name)}</button>`).join(' ')}`:''}
+  {const fr=Object.entries(FR);$('#lFrBar').hidden=!fr.length;$('#lFrBar').innerHTML=fr.length?`<b>👥 Hat auch geguckt:</b> ${fr.map(([k,v])=>`<button class="chip" data-lfr="${esc(k)}" aria-pressed="${f.friend===k}">${avImg(v.av)}${esc(v.name)}</button>`).join(' ')}`:''}
   const v=filtered();
   const extra=f.ver||f.studio||f.va||f.typ||f.status||f.genre||f.cont||f.lang||f.q||f.fav||f.fsk||f.year||f.top||f.friend;
   $('#count').innerHTML=`${v.length} ${v.length===1?'Anime':'Animes'}`+(f.studio?` · Studio ${esc(f.studio)}`:'')+(f.va?` · Sprecher ${esc(f.va)}`:'')+(extra?` · <button class="link" id="reset">Filter löschen</button>`:'');
@@ -710,7 +728,7 @@ function renderAnime(i){
     <div class="seg" id="aLabMenu" hidden style="margin:-4px 0 10px">${Object.keys(ST).map(s=>`<button data-v="${s}" aria-pressed="${i.status===s}">${ST[s]}</button>`).join('')}</div>
     <div class="stars5" id="aStars" aria-label="Meine Bewertung">${[1,2,3,4,5].map(k=>`<button data-r="${k}" aria-label="${k} Sterne" aria-pressed="${stars(i)>=k}">★</button>`).join('')}</div>
     <button class="favb" id="aFav" aria-pressed="${i.fav}">${i.fav?'♥ Mochte ich sehr':'♡ Mochte ich sehr'}</button>`}
-    ${(()=>{const fs=friendsOf(i.id);return fs.length?`<p class="lnote" style="margin:8px 0">👥 ${fs.map(x=>esc(x.n+' '+(FS[x.s]||'')+(x.p?' ('+x.p+')':''))).join(' · ')}</p>`:''})()}
+    ${(()=>{const fs=friendsOf(i.id);return fs.length?`<p class="lnote" style="margin:8px 0">${fs.map(x=>(frAv(x.n)||'👥 ')+esc(x.n+' '+(FS[x.s]||'')+(x.p?' ('+x.p+')':''))).join(' · ')}</p>`:''})()}
     ${i.genres.length?`<div class="gchips">${i.genres.map(g=>`<button class="chip" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
   </div></div>
   ${i.desc?`<p class="desc">${esc(i.desc)}</p>`:''}
@@ -719,6 +737,7 @@ function renderAnime(i){
   ${langBlock(i)}
   ${(()=>{const fs=friendsOf(i.id);return fs.length?`<h2>Freunde</h2><ul class="friends">${fs.map(friendLine).join('')}</ul>`:''})()}
   ${i.catalog?'':`<h2>Meine Empfehlung für Freunde</h2><textarea id="aRec" maxlength="300" placeholder="z. B. Unbedingt gucken, Staffel 2 ist der Wahnsinn">${esc(i.rec)}</textarea>`}
+  ${charSection(i)}
   <h2>Status</h2>
   <div class="seg" id="aStatus">${Object.keys(ST).map(s=>`<button data-v="${s}" aria-pressed="${i.status===s}">${ST[s]}</button>`).join('')}</div>
   <h2>${isFilm(i)?(ss.length>1?'Filme':'Film'):ss.some(isMovie)?'Folgen und Filme':'Folgen'}${isFilm(i)&&tt<=1?'':epHead(i,w,tt)}</h2>${isFilm(i)?'':epSum(ss)}
@@ -800,6 +819,7 @@ function change(fn,auto){const i=curItem();if(!i)return;const c={...i,w:{...i.w}
   const k=items.findIndex(x=>x.id===c.id);items[k]=c;renderAnime(c);
   clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;put(items.find(x=>x.id===c.id)).catch(fail)},500)}
 $('#aBody').addEventListener('click',e=>{
+  {const ch=e.target.closest('[data-ch]');if(ch){go('ch/'+ch.dataset.ch);return}}
   if(e.target.closest('#aLab')){const m=$('#aLabMenu');m.hidden=!m.hidden;e.target.closest('#aLab').setAttribute('aria-expanded',!m.hidden);return}
   const s=e.target.closest('#aStatus [data-v],#aLabMenu [data-v]');if(s){change(c=>{c.status=s.dataset.v;c.rw=false});return}
   const r=e.target.closest('#aStars [data-r]');if(r){const v=Number(r.dataset.r);change(c=>c.rating=stars(c)===v?0:v);return}
@@ -846,7 +866,7 @@ let sb=null,me=null,myProfile=null,viewUid=null,viewName='';const SUBS={};
 const readOnly=()=>!!(sb&&(!me||viewUid!==me.id));
 async function sbAll(q){let out=[],from=0;for(;;){const{data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}return out}
 async function sbRefresh(kind){const sub=SUBS[kind];if(!sub||!viewUid)return;
-  try{const rows=await sbAll(()=>sb.from('entries').select('item_id,data').eq('user_id',viewUid).eq('kind',kind));sub.cb({docs:rows.map(r=>({id:r.item_id,data:()=>r.data}))})}catch(e){sub.err&&sub.err(e)}}
+  try{let rows=await sbAll(()=>sb.from('entries').select('item_id,data').eq('user_id',viewUid).eq('kind',kind));if(kind==='anime'){const pr=rows.find(r=>r.item_id==='__profil');if(viewUid===me?.id)MYAV=pr?.data?.av||'';rows=rows.filter(r=>r.item_id!=='__profil')}sub.cb({docs:rows.map(r=>({id:r.item_id,data:()=>r.data}))})}catch(e){sub.err&&sub.err(e)}}
 const sbGuard=()=>{if(readOnly())throw{code:'readonly',message:'Du siehst gerade eine fremde Liste'}};
 function sbCol(kind){return{
   doc:id=>({set:async d=>{sbGuard();const{error}=await sb.from('entries').upsert({user_id:me.id,kind,item_id:String(id),data:d,updated_at:new Date().toISOString()});if(error)throw error;sbRefresh(kind)},
@@ -859,7 +879,7 @@ async function sbFriends(){const sub=SUBS.friends;if(!sub||!me)return;const docs
     const ids=fl.map(x=>x.friend_id);
     if(ids.length){const ps=await sbAll(()=>sb.from('profiles').select('id,name').in('id',ids));
       for(const p of ps){const rows=await sbAll(()=>sb.from('entries').select('item_id,data').eq('user_id',p.id).eq('kind','anime'));
-        const fr=slimFriend({name:p.name,animes:rows.map(r=>({id:r.item_id,...r.data}))},p.name);fr.acc=1;docs.push({id:p.id,data:()=>fr})}}
+        const pr=rows.find(r=>r.item_id==='__profil');const fr=slimFriend({name:p.name,animes:rows.filter(r=>r.item_id!=='__profil').map(r=>({id:r.item_id,...r.data}))},p.name);fr.acc=1;fr.av=pr?.data?.av||'';docs.push({id:p.id,data:()=>fr})}}
     const ff=await sbAll(()=>sb.from('entries').select('item_id,data').eq('user_id',me.id).eq('kind','friendfile'));ff.forEach(r=>docs.push({id:r.item_id,data:()=>r.data}));
     sub.cb({docs})}catch(e){sub.err&&sub.err(e)}}
 const sbFcol={doc:key=>({set:async fr=>{const{error}=await sb.from('entries').upsert({user_id:me.id,kind:'friendfile',item_id:String(key),data:fr});if(error)throw error},
