@@ -73,7 +73,10 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .sbbar{margin:26px 0 0;padding:14px;border:1.5px solid var(--line);border-radius:12px;display:grid;gap:10px;font-size:14px}.sbbar .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sbbar input{flex:1;min-width:140px}
 .viewing{background:#1f2a44;color:#cfe0ff;padding:10px 14px;border-radius:10px;margin:0 0 14px;font-size:14px}
 .logo{margin:0;font-size:clamp(22px,5vw,30px);font-weight:900;color:var(--red);letter-spacing:-.01em;white-space:nowrap}
-.bar input{flex:1;background:#000;border-color:#444;border-radius:6px;min-height:42px}
+.bar input{flex:1 1 240px;min-width:0;background:#000;border-color:#444;border-radius:6px;min-height:46px;font-size:16px}
+.bar{flex-wrap:wrap}
+.dtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.frrow{margin:30px 0 10px;padding:14px;border:1px solid #333;border-radius:10px}.frrow input{min-height:42px;font-size:16px}
 .hero2{position:relative;border-radius:10px;overflow:hidden;margin:14px 0 6px;min-height:220px;display:flex;align-items:flex-end;background:#000}
 .hero2 .bg{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:blur(2px) brightness(.55);transform:scale(1.05)}
 .hero2 .in{position:relative;display:flex;gap:16px;align-items:flex-end;padding:18px}
@@ -160,7 +163,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:14px;align-items:center;z-index:5;max-width:92vw}
 .toast.on{display:flex}.toast button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline}
 .warn{font-size:14px;color:var(--red)}
-@media(max-width:560px){.tiles{gap:6px}.tile{padding:14px 10px}.hero{grid-template-columns:110px minmax(0,1fr);gap:14px}.grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px}.row{grid-template-columns:1fr}}
+@media(max-width:560px){.bar{gap:8px}.bar .logo{font-size:22px}.mode a{padding:6px 7px;font-size:14px}.bar input{order:5;flex-basis:100%}.more{grid-template-columns:1fr 1fr;gap:8px}.more label{font-size:13px}.tiles{gap:6px}.tile{padding:14px 10px}.hero{grid-template-columns:110px minmax(0,1fr);gap:14px}.grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px}.row{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -171,8 +174,10 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
 <!-- Start / Liste -->
 <section class="view" id="vHome" hidden></section>
 <section class="view" id="vDisc" hidden>
-  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Entdecken</h1><nav class="mode"><a href="#e" data-home aria-current="true">⌂ Start</a><a href="#">Meine Animes</a><a href="#m">Manga</a></nav><input id="dq" type="search" placeholder="🔍 Alle Animes durchsuchen" aria-label="Alle Animes durchsuchen"></div>
-  <div class="more" id="dFil">
+  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Entdecken</h1><nav class="mode"><a href="#e" data-home aria-current="true">⌂ Start</a><a href="#">Meine Animes</a><a href="#m">Manga</a></nav><input id="dq" type="search" placeholder="🔍 Anime oder Freund suchen, z. B. Naruto" aria-label="Anime oder Freund suchen"></div>
+  <div class="dtools"><button class="btn ghost" id="dFilBtn" aria-expanded="false">Filter ▾</button><span class="lnote">Anime antippen, dann „Zu meiner Liste hinzufügen".</span></div>
+  <div class="more" id="dFil" hidden>
+    <label>Freund<select id="dFr"><option value="">Egal</option></select></label>
     <label>Genre<select id="dGenre"></select></label>
     <label>Jahrzehnt<select id="dYear"></select></label>
     <label>Art<select id="dTyp"><option value="">Serien und Filme</option><option value="serie">Nur Serien</option><option value="film">Nur Filme</option></select></label>
@@ -495,7 +500,7 @@ function route(){
 }
 
 /* Entdecken: der ganze Katalog als Startseite */
-const df={genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:''};const ROWN={t:'Gerade angesagt',s:'Diese Season',p:'Am beliebtesten',up:'Kommt bald',neu:'Neu',film:'Filme',klass:'Klassiker vor 2000'};let dN=60,LIVE=null,liveAsked=false;
+const df={genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:''};const ROWN={t:'Gerade angesagt',s:'Diese Season',p:'Am beliebtesten',up:'Kommt bald',neu:'Neu',film:'Filme',klass:'Klassiker vor 2000'};let dN=60,LIVE=null,liveAsked=false;
 try{const x=JSON.parse(sessionStorage.getItem('liveRows')||'null');if(x&&Date.now()-x.at<6*3600e3)LIVE=x.rows}catch(e){}
 async function loadLive(){if(liveAsked||LIVE)return;liveAsked=true;const now=new Date(),mo=now.getMonth(),yr=now.getFullYear();const SEA=['WINTER','WINTER','SPRING','SPRING','SPRING','SUMMER','SUMMER','SUMMER','FALL','FALL','FALL','WINTER'][mo];const sy=mo===11?yr+1:yr;
   const q=`query{t:Page(perPage:50){media(type:ANIME,sort:TRENDING_DESC,isAdult:false){id}} s:Page(perPage:50){media(type:ANIME,season:${SEA},seasonYear:${sy},sort:POPULARITY_DESC,isAdult:false){id}} p:Page(perPage:50){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false){id}}}`;
@@ -509,19 +514,30 @@ async function liveMore(r){if(!LIVE||liveMoreAsked[r]||!['t','s','p'].includes(r
   const q=`query{${[2,3,4,5].map(n=>`p${n}:Page(page:${n},perPage:50){media(type:ANIME,${arg},isAdult:false){id}}`).join(' ')}}`;
   try{const x=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q})});if(!x.ok)return;const d=(await x.json()).data||{};
     const more=[2,3,4,5].flatMap(n=>(d['p'+n]?.media||[]).map(m=>String(m.id)));LIVE[r]=[...new Set([...LIVE[r],...more])];renderDisc()}catch(e){}}
+/* Animes eines Freundes: seine Einträge auf Katalog-Nummern abbilden */
+const frKey=id=>{id=String(id);if(id.startsWith('al'))return id.slice(2);const a=EXTRA[id]?.al;return a?String(a):(CAT[id]?id:'')};
+const FRS={geguckt:'Hat {n} geguckt',angefangen:'Guckt {n} gerade',offen:'Will {n} gucken'};
+function frFind(q){const n=norm(q);if(n.length<2)return null;return Object.entries(FR).find(([k,v])=>norm(String(v.name||''))===n||n.split(' ').includes(norm(String(v.name||''))))||null}
+async function addFriendByName(n){n=String(n||'').trim();if(!n)return false;if(!sb||!me){toast('Bitte erst anmelden',false);return false}
+  const{data}=await sb.from('profiles').select('id,name').ilike('name',n).limit(1);if(!data||!data[0]){toast('Niemand mit diesem Namen gefunden',false);return false}
+  if(data[0].id===me.id){toast('Das bist du selbst',false);return false}
+  const{error}=await sb.from('follows').upsert({user_id:me.id,friend_id:data[0].id});if(error){fail(error);return false}
+  toast(data[0].name+' ist jetzt dein Freund',false);sbFriends();return true}
 const relKey=c=>{const r=c.rel||{};return(r.y||9999)*100+(r.m||13)};
 function dCard(k,mine){const i=mine[k];if(i)return card(i);const c=CAT[k];if(!c)return'';if(!window.MEINE_ANIMES&&!c.doc)loadPart('img',ibucket(k));const im=hd('a',/^\d+$/.test(k)?k:'',CIMG[k]||(c.doc?IMG[c.doc]:''));
   return`<button class="po offen" data-cat="${esc(k)}"><div class="cv">${im?`<img src="${im}" alt="" loading="lazy">`:initials(String(c.t||''))}<span class="lab nl">+ Nicht gelistet</span></div><b>${esc(c.t)}</b><small${c.up?' class="soon"':''}>${isFilmC(c)?'Film · ':''}${c.up?esc((c.rel&&c.rel.y)?((c.rel.m?MON[c.rel.m-1]+' ':'')+c.rel.y):'Termin offen'):(c.y||'')}</small></button>`}
 function dMatch(){const n=norm(df.q);if(n&&!catNorm)catMatch('x');
   const mineAl=listByAl();let src=Object.entries(CAT);const yr=new Date().getFullYear();
-  if(df.row&&LIVE&&LIVE[df.row]){src=LIVE[df.row].filter(k=>CAT[k]).map(k=>[k,CAT[k]])}
+  const frq=!df.fr&&frFind(df.q);const frk=df.fr||(frq&&frq[0]);
+  if(frk&&FR[frk]){const a=FR[frk].a||{};src=Object.entries(a).filter(([id,x])=>x.s!=='offen'||df.fr).map(([id,x])=>frKey(id)).filter(k=>k&&CAT[k]).map(k=>[k,CAT[k]])}
+  else if(df.row&&LIVE&&LIVE[df.row]){src=LIVE[df.row].filter(k=>CAT[k]).map(k=>[k,CAT[k]])}
   else if(df.row==='up')src=src.filter(([k,c])=>c.up);
   else if(df.row==='neu')src=src.filter(([k,c])=>!c.up&&c.y>=yr-1&&!/SPECIAL|OVA|ONA/.test(c.fm||''));
   else if(df.row==='film')src=src.filter(([k,c])=>c.top&&isFilmC(c));
   else if(df.row==='klass')src=src.filter(([k,c])=>c.top&&c.y&&c.y<2000);
   const rank=new Map(src.map(([k],n)=>[k,n]));
   let r=src.filter(([k,c])=>{const sp=SPR['al'+k]||(c.doc&&SPR[c.doc])||{};return(!df.ver||verOk.call(null,sp.de,sp.en,sp.ds,df.ver))}).filter(([k,c])=>(!df.genre||(c.g||[]).some(g=>(GDE[g]||g)===df.genre))&&(!df.year||String(Math.floor((c.y||0)/10)*10)===df.year)&&(!df.typ||(df.typ==='film')===isFilmC(c)));
-  if(n){const T=new Map(catNorm);r=r.filter(([k])=>(T.get(k)||'').includes(n))}
+  if(n&&!(frq&&!df.fr)){const T=new Map(catNorm);r=r.filter(([k])=>(T.get(k)||'').includes(n))}
   const t=(a,b)=>String(a[1].t).localeCompare(String(b[1].t),'de');
   const base=df.sort==='rank'?(a,b)=>rank.get(a[0])-rank.get(b[0]):df.sort==='rel'?(a,b)=>relKey(a[1])-relKey(b[1])||t(a,b):df.sort==='az'?t:df.sort==='alt'?(a,b)=>(a[1].y||9999)-(b[1].y||9999)||t(a,b):(a,b)=>(b[1].y||0)-(a[1].y||0)||t(a,b);
   const rk=([k,c])=>{if(!n)return 0;const ts=[c.t,...(c.n||[])].map(x=>norm(String(x)));return ts.includes(n)?0:ts.some(x=>x.startsWith(n))?1:2};
@@ -530,10 +546,14 @@ function renderDisc(){const mine=listByAl();
   if(!Object.keys(CAT).length){$('#dRows').innerHTML='<p class="empty">Katalog wird geladen …</p>';return}
   if(!$('#dGenre').options.length){const gs=[...new Set(Object.values(GDE))].sort((a,b)=>a.localeCompare(b,'de'));$('#dGenre').innerHTML='<option value="">Alle Genres</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');
     const ds=[...new Set(Object.values(CAT).map(c=>Math.floor((c.y||0)/10)*10).filter(Boolean))].sort((a,b)=>b-a);$('#dYear').innerHTML='<option value="">Alle Jahre</option>'+ds.map(d=>`<option value="${d}">${d}er</option>`).join('')}
-  const filt=df.row||df.ver||df.genre||df.year||df.typ||df.q.trim().length>=2||df.sort!=='neu';if(df.row)liveMore(df.row);
+  {const o=Object.entries(FR).map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)}</option>`).join('');const sel=$('#dFr');if(sel.dataset.o!==o){sel.innerHTML='<option value="">Egal</option>'+o;sel.dataset.o=o;sel.value=df.fr}}
+  const filt=df.fr||df.row||df.ver||df.genre||df.year||df.typ||df.q.trim().length>=2||df.sort!=='neu';if(df.row)liveMore(df.row);
   $('#dVerNote').hidden=!(df.ver==='de'||df.ver==='omu');$('#dVerNote').textContent='Hinweis: Ob es einen deutschen Dub gibt, weiß ich nur bei rund 1.300 Animes sicher (knapp 400 aus deiner Liste und gut 900 aus dem Katalog). Fehlt ein Anime hier, kann es trotzdem einen geben.';
   $('#dRows').hidden=!!filt;$('#dGrid').hidden=!filt;
-  if(filt){const r=dMatch();$('#dCount').innerHTML=`${df.row?`<b>${esc(ROWN[df.row]||'')}</b> · `:''}${r.length} Animes · <button class="link" id="dReset">${df.row?'Zurück zur Startseite':'Filter löschen'}</button>`;$('#dGrid').innerHTML=r.slice(0,dN).map(([k])=>dCard(k,mine)).join('');$('#dMore').hidden=r.length<=dN;return}
+  if(filt){const r=dMatch();const fk=df.fr||(!df.fr&&frFind(df.q)||[])[0];const fname=fk&&FR[fk]?FR[fk].name:'';
+    $('#dCount').innerHTML=`${fname?`<b>Hat ${esc(fname)} geguckt oder guckt gerade</b> · `:df.row?`<b>${esc(ROWN[df.row]||'')}</b> · `:''}${r.length} Animes · <button class="link" id="dReset">${df.row?'Zurück zur Startseite':'Alles zurücksetzen'}</button>`;
+    $('#dGrid').innerHTML=r.length?r.slice(0,dN).map(([k])=>{const c=dCard(k,mine);if(!fk||!FR[fk])return c;const fx=Object.entries(FR[fk].a||{}).find(([id])=>frKey(id)===k);return fx?c.replace('</button>',`<small class="soon">${esc((FRS[fx[1].s]||'').replace('{n}',fname))}${fx[1].r?' · '+'★'.repeat(Math.min(5,fx[1].r)):''}</small></button>`):c}).join('')
+      :`<div style="grid-column:1/-1"><p class="empty">Nichts gefunden.</p>${df.q.trim().length>=2&&me?`<p><button class="btn ghost" id="dFrTry" data-n="${esc(df.q.trim())}">„${esc(df.q.trim())}" als Freund hinzufügen</button> <button class="btn ghost" id="dSelf">Anime selbst eintragen</button></p>`:''}</div>`;$('#dMore').hidden=r.length<=dN;return}
   $('#dMore').hidden=true;$('#dCount').textContent=`${Object.keys(CAT).length.toLocaleString('de-DE')} Animes im Katalog. Stöbere unten oder wähle oben ein Genre.`;loadLive();
   const row=(t,ks,fl)=>{ks=ks.filter(k=>CAT[k]||mine[k]).slice(0,40);return ks.length?`<section class="rrow"><header><h3>${esc(t)}</h3>${fl?`<button class="link" data-dfl='${esc(JSON.stringify(fl))}'>Alle ›</button>`:''}</header><div class="strip">${ks.map(k=>dCard(k,mine)).join('')}</div></section>`:''};
   const all=Object.entries(CAT),yr=new Date().getFullYear();
@@ -548,18 +568,24 @@ function renderDisc(){const mine=listByAl();
   h+=row('Filme',top.filter(([k,c])=>isFilmC(c)).sort((a,b)=>(b[1].y||0)-(a[1].y||0)).map(([k])=>k),{typ:'film'});
   for(const g of['Action','Romance','Comedy','Fantasy','Isekai','Drama','Slice of Life','Sci-Fi','Mystery','Psychological','Horror','Sports','Supernatural','Mecha','Ecchi','Music'])h+=row(GDE[g]||g,byG(g),{genre:GDE[g]||g});
   h+=row('Klassiker vor 2000',top.filter(([k,c])=>c.y&&c.y<2000).sort((a,b)=>(a[1].y||0)-(b[1].y||0)).map(([k])=>k),{row:'klass',sort:'alt'});
+  const fr=Object.values(FR);
+  h+=`<section class="frrow"><h3 style="margin:0 0 8px">Freunde</h3>${fr.length?`<p class="lnote" style="margin:0 0 10px">Tippe einen Namen an, um zu sehen, was er oder sie geguckt hat: ${Object.entries(FR).map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:k}))}'>${esc(v.name)}</button>`).join(' ')}</p>`:'<p class="lnote" style="margin:0 0 10px">Noch keine Freunde. Trag den Namen ein, mit dem sich dein Freund angemeldet hat.</p>'}
+    ${me?'<div class="dtools"><input id="dFrIn" placeholder="Name des Freundes" maxlength="40" style="flex:1 1 180px"><button class="btn ghost" id="dFrAdd">Freund hinzufügen</button></div>':''}</section>`;
   $('#dRows').innerHTML=h}
 const dSet=()=>{dN=60;renderDisc();window.scrollTo(0,0)};
-const dSync=()=>{$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
+const dSync=()=>{$('#dFr').value=df.fr;if(df.fr||df.genre||df.year||df.typ||df.ver){$('#dFil').hidden=false}$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
 /* Start-Knopf: alle Suchen und Filter zurücksetzen und zur Startseite */
-function goHome(){Object.assign(df,{genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:''});dSync();
+function goHome(){Object.assign(df,{genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:''});dSync();$('#dFil').hidden=true;
   Object.assign(f,{status:'',genre:'',q:'',cont:'',lang:'',fav:'',fsk:'',year:'',top:'',friend:'',typ:'',ver:'',studio:'',va:''});saveF();$('#q').value='';if($('#mq'))$('#mq').value='';
   if(typeof mf==='object'){mf.q='';mf.status='';mf.cat=''}dN=60;if(location.hash!=='#e')location.hash='e';else{route()}window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if(!h)return;e.preventDefault();goHome()});
-[['dGenre','genre'],['dYear','year'],['dTyp','typ'],['dSort','sort'],['dVer','ver']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{df[k]=e.target.value;dSet()}));
+[['dGenre','genre'],['dYear','year'],['dTyp','typ'],['dSort','sort'],['dVer','ver'],['dFr','fr']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{df[k]=e.target.value;dSet()}));
 let dqT=0;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{df.q=e.target.value;dN=60;renderDisc()},250)});
 $('#dMore').addEventListener('click',()=>{dN+=60;renderDisc()});
-$('#vDisc').addEventListener('click',e=>{if(e.target.id==='dReset'){goHome();return}
+$('#dFilBtn').addEventListener('click',()=>{const m=$('#dFil');m.hidden=!m.hidden;$('#dFilBtn').setAttribute('aria-expanded',!m.hidden)});
+$('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dFrAdd'){if(await addFriendByName($('#dFrIn').value))$('#dFrIn').value='';return}
+  if(e.target.id==='dFrTry'){await addFriendByName(e.target.dataset.n);return}
+  if(e.target.id==='dSelf'){openDlg();return}if(e.target.id==='dReset'){goHome();return}
   const fl=e.target.closest('[data-dfl]');if(fl){Object.assign(df,{row:'',sort:'neu'},JSON.parse(fl.dataset.dfl));dSync();dSet();return}
   const c=e.target.closest('[data-cat]');if(c){go('c/'+c.dataset.cat);return}const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 if(!location.hash&&!/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#e');
@@ -786,7 +812,7 @@ function openDlg(i){editing=i||null;delArmed=false;
   $('#fDel').hidden=!i;$('#fDel').textContent='Löschen';$('#fWarn').hidden=true;$('#dlg').showModal();setTimeout(()=>$('#fTitle').focus(),30)}
 $('#fStatus').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(b.dataset.v)});
 $('#fCancel').addEventListener('click',()=>$('#dlg').close());
-$('#addBtn').addEventListener('click',()=>openDlg());
+$('#addBtn').addEventListener('click',()=>{goHome();setTimeout(()=>{const q=$('#dq');q.focus();toast('Such den Anime hier und tipp ihn an. Nicht dabei? Dann „Anime selbst eintragen“.',false)},150)});
 $('#form').addEventListener('submit',async e=>{e.preventDefault();
   const title=$('#fTitle').value.trim();if(!title){$('#fWarn').hidden=false;$('#fWarn').textContent='Bitte gib einen Titel ein.';return}
   const id=editing?.id||('a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
