@@ -217,17 +217,17 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
     <label>Sprache<select id="lang"><option value="">Egal</option><option value="sub">Sub</option><option value="dub">Dub</option></select></label>
     <label>Sortieren<select id="sort"><option value="title">Titel</option><option value="rating">Meine Bewertung</option><option value="score">Bewertung im Internet</option><option value="added">Zuletzt hinzugefügt</option></select></label>
   </div>
-  <p class="legend"><span class="lab geguckt">✓ Geguckt</span><span class="lab angefangen">▶ Angefangen</span><span class="lab offen">○ Nicht geguckt</span><span class="lab fv">♥ Mochte ich sehr</span><span class="lnote">Status oben links, ♥ unten rechts</span></p>
+  
   <p class="warn" id="warn" hidden></p>
   <div id="rows"></div>
   <div class="grid" id="list"></div>
   <div id="sbBar" class="sbbar" hidden></div>
-  <footer class="foot">
+  <footer class="foot"><details><summary style="cursor:pointer;color:var(--mut)">Sicherung als Datei (Liste speichern oder zurückspielen)</summary>
     <div class="frow"><label>Dein Name für Freunde<input id="myName" placeholder="z. B. Thorin" maxlength="40"></label></div>
     <div class="frow"><button class="btn main" id="exp">Meinen Stand an Freunde schicken / sichern</button>
     <label class="btn ghost">Datei von Freund laden<input type="file" id="impF" accept="application/json,.json" hidden></label></div>
     <div class="frow small"><span id="friendList"></span><label class="link">Eigene Sicherung zurückspielen<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
-  </footer>
+  </details></footer>
   <div id="chRes" hidden><h2>Charaktere</h2><div class="grid" id="chList"></div></div>
   <div id="catRes" hidden><h2>Nicht in deiner Liste</h2><p class="lnote" style="margin:-4px 0 12px">Antippen, dann Folgen abhaken oder hinzufügen.</p><div class="grid" id="catList"></div></div>
 </section>
@@ -732,7 +732,7 @@ const same=(a,b)=>{a=norm(a).replace(/ /g,'');b=norm(b).replace(/ /g,'');return 
 const epHead=(i,w,tt)=>{if(i.rw)return ' · Rewatch: '+(tt?`${w} von ${tt}`:w)+' gesehen';const c=w?(tt?`${w} von ${tt}`:w)+' gesehen':'';if(i.status==='geguckt')return !w||(tt&&w>=tt)?' · alle gesehen':' · Rewatch: '+c;return c?' · '+c:''};
 const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const fmtD=d=>{const m=String(d||'').match(/^(\d{4})(?:-(\d{1,2}))?/);return m?(m[2]?MON[Number(m[2])-1]+' ':'')+m[1]:''};
-function facts(i,ss){
+function facts(i,ss){ss=ss.filter(x=>!x.ex);
   const real=i.seasons?ss.filter(s=>!s.up):[];const tv=real.filter(s=>!/MOVIE/i.test(s.f));const mv=real.filter(s=>/MOVIE/i.test(s.f));
   const rows=[];
   const film=isFilm(i);
@@ -763,7 +763,7 @@ function recsFor(i){const al=alOf(i);if(!al)return[];const root=MEM[al]||al;cons
   return Object.entries(score).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k])=>[k,why[k]||''])}
 function recSection(i){const r=recsFor(i);if(!r.length)return'';const mine=listByAl();
   return`<h2>Wer das mochte, mag wahrscheinlich auch</h2><div class="rrow" style="margin-top:0"><div class="strip" id="aRecs">${r.map(([k,w])=>{let c=dCard(k,mine);if(w)c=c.replace('</button>',`<small class="soon">${esc(w)}</small></button>`);return c}).join('')}</div></div>`}
-let SEL={id:'',sid:''};const SDESC={};
+let SEL={id:'',sid:''},MORE2=false;document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('more2'))MORE2=e.target.open},true);const SDESC={};
 async function seasonDesc(id){if(SDESC[id]!==undefined)return;SDESC[id]='';if(DET[id]?.desc){SDESC[id]=DET[id].desc;return}
   if(CAT[id]){needCat(id,true);return}
   try{const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($i:Int){Media(id:$i){description(asHtml:false)}}',variables:{i:Number(id)}})});
@@ -789,22 +789,22 @@ function renderAnime(i){
   </div></div>
   ${(selDesc||i.desc)?`<p class="desc">${esc(selDesc||i.desc)}</p>`:''}
   ${facts(i,ss)}
-  ${vorlage(i)}
-  ${langBlock(i)}
-  ${(()=>{const fs=friendsOf(i.id);return fs.length?`<h2>Freunde</h2><ul class="friends">${fs.map(friendLine).join('')}</ul>`:''})()}
-  ${i.catalog?'':`<h2>Meine Empfehlung für Freunde</h2><textarea id="aRec" maxlength="300" placeholder="z. B. Unbedingt gucken, Staffel 2 ist der Wahnsinn">${esc(i.rec)}</textarea>`}
-  ${charSection(i)}
-  ${recSection(i)}
-  <h2>Status</h2>
-  <div class="seg" id="aStatus">${Object.keys(ST).map(s=>`<button data-v="${s}" aria-pressed="${i.status===s}">${ST[s]}</button>`).join('')}</div>
   <h2>${isFilm(i)?(ss.length>1?'Filme':'Film'):ss.some(isMovie)?'Folgen und Filme':'Folgen'}${isFilm(i)&&tt<=1?'':epHead(i,w,tt)}</h2>${isFilm(i)?'':epSum(ss)}
   ${(()=>{let opened=false;return ss.map((s,k)=>{const n=s.e,set=new Set(effW(i,k,n));const done=n&&set.size>=n;const fl=s.ex&&FMT[s.f]?` <span class="lnote">${FMT[s.f]}</span>`:'';if(s.up)return`<details class="season" data-k="${k}"><summary><b>${esc(s.t)}${fl}</b><span class="soon">kommt ${esc(whenTxt(s))}</span></summary></details>`;const open=sk>=0?k===sk:(!opened&&!done&&!s.ex&&(opened=true));
     return`<details class="season" data-k="${k}" ${open||ss.length===1?'open':''}${k===sk?' style="outline:2px solid #f5c518;border-radius:10px"':''}><summary><b>${esc(s.t)}${s.y?` <span>${esc(s.y)}</span>`:''}${fl}</b><span class="${done?'ok':''}">${n?`${set.size} / ${n}`:`${set.size} gesehen`}${done?' ✓':''}</span></summary>
     ${isMovie(s)&&n<=1?`<div class="eps"><button class="ep" data-e="1" aria-pressed="${set.has(1)}"><span class="bx">${set.has(1)?'✓':''}</span><span class="nr">🎬</span><span class="tt">${set.has(1)?'Film gesehen':'Film als gesehen abhaken'}</span></button></div>`:n?`<p class="hint">Tipp auf eine Folge: alle bis dahin werden abgehakt.</p><div class="eps">${Array.from({length:n},(_,e)=>`<button class="ep" data-e="${e+1}" aria-pressed="${set.has(e+1)}"><span class="bx">${set.has(e+1)?'✓':''}</span><span class="nr">${e+1}</span><span class="tt">${esc(epTitle(i,k,e))}</span></button>`).join('')}</div>`:''}
     <div class="sacts">${n&&!(isMovie(s)&&n<=1)?`<button class="link" data-act="all">Alle gesehen</button><button class="link" data-act="none">${i.status==='geguckt'?'Rewatch starten':'Zurücksetzen'}</button>`:''}
     ${!n||i.n[k]?`<label class="setn">Folgenanzahl<input type="number" min="1" max="2000" inputmode="numeric" value="${n||''}" data-act="n" placeholder="?"></label>`:''}</div></details>`}).join('')})()}
+  ${charSection(i)}
+  ${recSection(i)}
+  ${(()=>{const fs=friendsOf(i.id);return fs.length?`<h2>Freunde</h2><ul class="friends">${fs.map(friendLine).join('')}</ul>`:''})()}
+  <details class="more2" ${MORE2?'open':''} style="margin-top:26px;border-top:1px solid #333;padding-top:12px"><summary style="cursor:pointer;font-weight:700;font-size:17px">Mehr Infos: Studio, Sprachfassungen, Manga-Vorlage${i.catalog?'':', Notiz und Bearbeiten'}</summary>
+  ${vorlage(i)}
+  ${langBlock(i)}
+  ${i.catalog?'':`<h2>Meine Empfehlung für Freunde</h2><textarea id="aRec" maxlength="300" placeholder="z. B. Unbedingt gucken, Staffel 2 ist der Wahnsinn">${esc(i.rec)}</textarea>`}
   ${i.note?`<h2>Notiz</h2><p style="margin:0">${esc(i.note)}</p>`:''}
-  ${i.catalog?'':'<div class="actions" style="margin-top:30px;justify-content:flex-start"><button class="btn ghost" id="aEdit">Bearbeiten</button></div>'}`;
+  ${i.catalog?'':'<div class="actions" style="margin-top:30px;justify-content:flex-start"><button class="btn ghost" id="aEdit">Bearbeiten</button></div>'}
+  </details>`;
 }
 
 /* ---- Ereignisse ---- */
