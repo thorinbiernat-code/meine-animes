@@ -697,8 +697,9 @@ function renderAnime(i){
   <div class="hero"><div class="cv">${cover(i)}</div><div>
     <h1>${esc(i.title)}</h1>
     ${!i.sure?`<p class="alt unsure">${i.match?'Zuordnung unsicher: '+esc(i.match):'Nicht gefunden: Bild und Infos fehlen'}</p>`:''}
-    ${i.catalog?`<p class="alt">Noch nicht in deiner Liste</p><button class="btn main" id="aAdd">Zu meiner Liste hinzufügen</button>`:`
-    <p class="prog"><span class="lab ${i.status}">${LAB[i.status]}</span> ${esc(progText(i,w,tt))}</p>
+    ${i.catalog?`<p class="alt">Noch nicht in deiner Liste. Tipp an, um ihn hinzuzufügen:</p><div class="seg" id="aLabMenu" style="margin:0 0 10px">${Object.keys(ST).map(s=>`<button data-v="${s}">${ST[s]}</button>`).join('')}</div>`:`
+    <p class="prog"><button class="lab ${i.status}" id="aLab" aria-expanded="false" title="Status ändern" style="cursor:pointer;font:inherit;font-weight:700">${LAB[i.status]} ▾</button> ${esc(progText(i,w,tt))}</p>
+    <div class="seg" id="aLabMenu" hidden style="margin:-4px 0 10px">${Object.keys(ST).map(s=>`<button data-v="${s}" aria-pressed="${i.status===s}">${ST[s]}</button>`).join('')}</div>
     <div class="stars5" id="aStars" aria-label="Meine Bewertung">${[1,2,3,4,5].map(k=>`<button data-r="${k}" aria-label="${k} Sterne" aria-pressed="${stars(i)>=k}">★</button>`).join('')}</div>
     <button class="favb" id="aFav" aria-pressed="${i.fav}">${i.fav?'♥ Mochte ich sehr':'♡ Mochte ich sehr'}</button>`}
     ${i.genres.length?`<div class="gchips">${i.genres.map(g=>`<button class="chip" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
@@ -789,7 +790,8 @@ function change(fn,auto){const i=curItem();if(!i)return;const c={...i,w:{...i.w}
   const k=items.findIndex(x=>x.id===c.id);items[k]=c;renderAnime(c);
   clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;put(items.find(x=>x.id===c.id)).catch(fail)},500)}
 $('#aBody').addEventListener('click',e=>{
-  const s=e.target.closest('#aStatus [data-v]');if(s){change(c=>{c.status=s.dataset.v;c.rw=false});return}
+  if(e.target.closest('#aLab')){const m=$('#aLabMenu');m.hidden=!m.hidden;e.target.closest('#aLab').setAttribute('aria-expanded',!m.hidden);return}
+  const s=e.target.closest('#aStatus [data-v],#aLabMenu [data-v]');if(s){change(c=>{c.status=s.dataset.v;c.rw=false});return}
   const r=e.target.closest('#aStars [data-r]');if(r){const v=Number(r.dataset.r);change(c=>c.rating=stars(c)===v?0:v);return}
   const gb=e.target.closest('[data-genre]');if(gb){Object.assign(f,{status:'',genre:gb.dataset.genre,q:'',cont:'',lang:'',fav:'',fsk:'',year:'',top:'',typ:'',ver:'',studio:'',va:'',friend:''});saveF();go('');return}
   const sb=e.target.closest('[data-studio]');if(sb){Object.assign(f,{status:'',genre:'',q:'',cont:'',lang:'',fav:'',fsk:'',year:'',top:'',typ:'',ver:'',studio:sb.dataset.studio,va:'',friend:''});saveF();go('');return}
