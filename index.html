@@ -744,7 +744,7 @@ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const w=$('#
   try{if(signup){if(name.length<2)throw{message:'Bitte gib einen Namen ein'};
       const{data:ex}=await sb.from('profiles').select('id').ilike('name',name).limit(1);if(ex&&ex.length)throw{message:'Diesen Namen gibt es schon'};
       try{localStorage.setItem('pendingName',name)}catch(err){}
-      const{data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+      const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
       if(!data.session){w.hidden=false;w.textContent='Fast fertig: Bestätige deine E-Mail über den Link im Postfach und melde dich dann an.';return}
       me=data.user}
     else{const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;me=data.user}
