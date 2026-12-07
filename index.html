@@ -312,7 +312,18 @@ setTimeout(()=>fetch('covers/sprachen.json').then(r=>r.ok?r.json():{}).then(j=>{
 fetch('covers/eps.json').then(r=>r.ok?r.json():{}).then(j=>{EPT=j||{};route()}).catch(()=>{});
 fetch('covers/data.json').then(r=>r.ok?r.json():{}).then(j=>{EXTRA=j||{};rebuild()}).catch(()=>{});
 const initials=t=>esc(t.replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase());
-const imgOf=i=>IMG[i.id]||(i.id.startsWith('al')?CIMG[i.id.slice(2)]:'');
+
+const HD=(()=>{try{return JSON.parse(localStorage.getItem('hdImg')||'{}')}catch(e){return{}}})();const hdQ={a:new Set,m:new Set,c:new Set};let hdT=0,hdRunning=false;
+function hd(t,id,fb){id=String(id||'');if(!window.MEINE_ANIMES||!/^\d+$/.test(id))return fb;const u=HD[t+id];if(u)return u;if(u===undefined){hdQ[t].add(id);clearTimeout(hdT);hdT=setTimeout(hdRun,200)}return fb}
+async function hdRun(){if(hdRunning){hdT=setTimeout(hdRun,500);return}hdRunning=true;let got=0;
+  try{for(const t of['a','m','c']){const ids=[...hdQ[t]].filter(x=>!((t+x)in HD));hdQ[t].clear();
+    for(let n=0;n<ids.length;n+=50){const ch=ids.slice(n,n+50).map(Number);
+      const q=t==='c'?'query($i:[Int]){Page(perPage:50){characters(id_in:$i){id image{large}}}}':`query($i:[Int]){Page(perPage:50){media(id_in:$i,type:${t==='a'?'ANIME':'MANGA'}){id coverImage{large}}}}`;
+      const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:{i:ch}})});
+      if(!r.ok)break;const P=(await r.json()).data?.Page||{};ch.forEach(x=>{if(!((t+x)in HD))HD[t+x]=''});
+      for(const o of(t==='c'?P.characters:P.media)||[])HD[t+o.id]=t==='c'?(o.image?.large||''):(o.coverImage?.large||'');got++}}}
+  catch(e){}hdRunning=false;if(got){try{localStorage.setItem('hdImg',JSON.stringify(HD))}catch(e){}route()}}
+const imgOf=i=>hd('a',EXTRA[i.id]?.al||(i.id.startsWith('al')?i.id.slice(2):''),IMG[i.id]||(i.id.startsWith('al')?CIMG[i.id.slice(2)]:''));
 const cover=i=>imgOf(i)?`<img src="${imgOf(i)}" alt="">`:initials(i.title);
 /* Staffeln: aus AniList-Daten, sonst eine Staffel mit Folgenzahl aus dem Status-Text */
 function seasons(i){
@@ -358,7 +369,7 @@ function mInfo(id,src){const c=MAN[id]||{},d=MDET[id]||{},m=MG[id]||{},s=src||{}
 const mWhen=x=>{const a=x.y0?(x.m0?MON[x.m0-1]+' ':'')+x.y0:'';const b=x.y1?(x.m1?MON[x.m1-1]+' ':'')+x.y1:'';
   return x.ss==='RELEASING'||x.ss==='HIATUS'?(a?'seit '+a+', ':'')+MSS[x.ss]:x.ss==='FINISHED'?(a&&b?a+' bis '+b:a||b)+(a||b?', ':'')+'beendet':[a,MSS[x.ss]].filter(Boolean).join(', ')};
 const mProg=x=>x.status==='geguckt'?'komplett gelesen':x.rv||x.rc?['bis',x.rv?'Band '+x.rv+(x.vol?' von '+x.vol:''):'',x.rc?(x.rv?'· ':'')+'Kapitel '+x.rc+(x.ch?' von '+x.ch:''):''].filter(Boolean).join(' '):'noch nichts gelesen';
-const mImg=id=>MIMG[id]||'';
+const mImg=id=>hd('m',id,MIMG[id]||'');
 const mCard=x=>`<button class="po ${x.status}" data-mid="${esc(x.id)}"><div class="cv">${mImg(x.id)?`<img src="${mImg(x.id)}" alt="">`:initials(x.t)}${x.mine?`<span class="lab ${x.status}">${MLAB[x.status]}</span>`:'<span class="lab nl">+ Nicht gelistet</span>'}${x.fav?'<span class="heart">♥</span>':''}</div><b>${esc(x.t)}</b>${x.mine&&x.status==='angefangen'?`<small>${esc(mProg(x))}</small>`:x.y0?`<small>${esc(MFM[x.fm]||'')} ${x.y0}</small>`:''}</button>`;
 /* Vorlage beim Anime */
 function langBlock(i){const L=[];
@@ -425,11 +436,11 @@ function chMatch(q){if(!CH||!Object.keys(CH).length)return[];if(!chNorm)chNorm=O
   const n=norm(q),r=[];for(const[k,t]of chNorm){if(!t.includes(n))continue;const c=CH[k];if(!chAnimes(c).length)continue;r.push(k);if(r.length>=60)break}
   const m=listByAl();const mineN=k=>(CH[k].a||[]).some(a=>m[String(a)])?0:1;
   const wb=k=>(' '+norm(CH[k].n)).includes(' '+n)?0:1;return r.sort((a,b)=>wb(a)-wb(b)||mineN(a)-mineN(b)||(CH[b].m?1:0)-(CH[a].m?1:0)||CH[a].n.localeCompare(CH[b].n,'de')).slice(0,24)}
-const chCard=k=>{const c=CH[k];chImgLoad(k);const an=chAnimes(c);return`<button class="po offen" data-ch="${esc(k)}"><div class="cv">${CHI[k]?`<img src="${CHI[k]}" alt="">`:initials(c.n)}</div><b>${esc(c.n)}</b><small>${esc(an.slice(0,2).map(x=>x.t).join(' · '))}${an.length>2?' …':''}</small></button>`};
+const chCard=k=>{const c=CH[k];chImgLoad(k);const an=chAnimes(c);return`<button class="po offen" data-ch="${esc(k)}"><div class="cv">${hd('c',k,CHI[k]||'')?`<img src="${hd('c',k,CHI[k]||'')}" alt="">`:initials(c.n)}</div><b>${esc(c.n)}</b><small>${esc(an.slice(0,2).map(x=>x.t).join(' · '))}${an.length>2?' …':''}</small></button>`};
 const bioTxt=t=>String(t||'').replace(/~!([\s\S]*?)!~/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/__|\*\*/g,'').replace(/<[^>]+>/g,'').trim();
 function renderChar(k){needCh();const c=CH&&CH[k];if(!c){$('#cBody').innerHTML='<p class="lnote">Lädt …</p>';return}chImgLoad(k);
   const an=chAnimes(c);const bio=bioTxt(CHB[k]);
-  $('#cBody').innerHTML=`<div class="hero"><div class="cv">${CHI[k]?`<img src="${CHI[k]}" alt="">`:initials(c.n)}</div><div><h1>${esc(c.n)}</h1>${c.nn?`<p class="alt">${esc(c.nn)}</p>`:''}${c.m?'<p class="alt">Hauptfigur</p>':''}</div></div>
+  $('#cBody').innerHTML=`<div class="hero"><div class="cv">${hd('c',k,CHI[k]||'')?`<img src="${hd('c',k,CHI[k]||'')}" alt="">`:initials(c.n)}</div><div><h1>${esc(c.n)}</h1>${c.nn?`<p class="alt">${esc(c.nn)}</p>`:''}${c.m?'<p class="alt">Hauptfigur</p>':''}</div></div>
   ${bio?`<p class="desc">${esc(bio)}</p>`:''}
   <h2>Kommt vor in</h2><div class="gchips">${an.map(x=>x.mine?`<button class="chip" data-id="${esc(x.id)}">${esc(x.t)}</button>`:`<button class="chip" data-cat="${esc(x.id)}">${esc(x.t)} <small style="color:var(--mut)">nicht gelistet</small></button>`).join('')}</div>`}
 
@@ -478,7 +489,7 @@ function catUpcoming(){const have=new Set(items.map(i=>i.id));
   const mineT=new Set(items.flatMap(i=>(i.seasons||[]).map(s=>norm(String(s.t||'')))));const mineAl=new Set(items.map(i=>String(EXTRA[i.id]?.al||'')));
   const up=Object.entries(CAT).filter(([k,c])=>c.up&&!have.has('al'+k)&&!mineT.has(norm(String(c.t||'')))&&!(c.pre&&mineAl.has(String(c.pre)))).sort((a,b)=>((a[1].rel||{}).y||9999)-((b[1].rel||{}).y||9999)||((a[1].rel||{}).m||13)-((b[1].rel||{}).m||13)||String(a[1].t).localeCompare(String(b[1].t),'de'));
   const show=up.slice(0,40);show.slice(0,10).forEach(([k])=>loadPart('img',ibucket(k)));
-  return{n:up.length,html:show.map(([k,c])=>{const r=c.rel||{};const w=r.y?(r.m?MON[r.m-1]+' ':'')+r.y:'Termin offen';const im=CIMG[k];
+  return{n:up.length,html:show.map(([k,c])=>{const r=c.rel||{};const w=r.y?(r.m?MON[r.m-1]+' ':'')+r.y:'Termin offen';const im=hd('a',k,CIMG[k]);
     return`<button class="po offen" data-cat="${esc(k)}"><div class="cv">${im?`<img src="${im}" alt="">`:initials(String(c.t||''))}<span class="lab nl">+ Nicht gelistet</span></div><b>${esc(c.t)}</b><small class="soon">${/MOVIE/i.test(c.fm||'')?'Film · ':''}${esc(w)}</small></button>`}).join('')}}
 /* Kommt bald: der nächste angekündigte Teil */
 const nextPart=i=>(i.seasons||[]).find(s=>s.s==='NOT_YET_RELEASED')||null;
