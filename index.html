@@ -182,8 +182,9 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
     <label>Genre<select id="dGenre"></select></label>
     <label>Jahrzehnt<select id="dYear"></select></label>
     <label>Art<select id="dTyp"><option value="">Serien und Filme</option><option value="serie">Nur Serien</option><option value="film">Nur Filme</option></select></label>
+    <label>Bewertung<select id="dRat"><option value="">Egal</option><option value="90">★ 4,5 und mehr (Top)</option><option value="80">★ 4 und mehr</option><option value="70">★ 3,5 und mehr</option><option value="60">★ 3 und mehr</option></select></label>
     <label>Gibt es als<select id="dVer"><option value="">Egal</option><option value="de">Deutscher Dub</option><option value="en">Englischer Dub</option><option value="omu">Nur Originalton mit Untertiteln</option></select></label>
-    <label>Sortieren<select id="dSort"><option value="neu">Neueste zuerst</option><option value="alt">Älteste zuerst</option><option value="az">A bis Z</option><option value="rel">Erscheint am frühesten</option><option value="rank">Beliebtheit (AniList)</option></select></label>
+    <label>Sortieren<select id="dSort"><option value="neu">Neueste zuerst</option><option value="alt">Älteste zuerst</option><option value="az">A bis Z</option><option value="rel">Erscheint am frühesten</option><option value="rank">Beliebtheit (AniList)</option><option value="best">Beste Bewertung</option></select></label>
   </div>
   <div class="count"><span id="dCount"></span></div>
   <p class="lnote" id="dVerNote" hidden style="margin:-4px 0 10px"></p>
@@ -214,7 +215,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
     <label>Freunde<select id="ffriend"></select></label>
     <label>Auszeichnung<select id="top"><option value="">Egal</option><option value="1">Nur Top-10-Platzierung</option></select></label>
     <label>Sprache<select id="lang"><option value="">Egal</option><option value="sub">Sub</option><option value="dub">Dub</option></select></label>
-    <label>Sortieren<select id="sort"><option value="title">Titel</option><option value="rating">Meine Bewertung</option><option value="added">Zuletzt hinzugefügt</option></select></label>
+    <label>Sortieren<select id="sort"><option value="title">Titel</option><option value="rating">Meine Bewertung</option><option value="score">Bewertung im Internet</option><option value="added">Zuletzt hinzugefügt</option></select></label>
   </div>
   <p class="legend"><span class="lab geguckt">✓ Geguckt</span><span class="lab angefangen">▶ Angefangen</span><span class="lab offen">○ Nicht geguckt</span><span class="lab fv">♥ Mochte ich sehr</span><span class="lnote">Status oben links, ♥ unten rechts</span></p>
   <p class="warn" id="warn" hidden></p>
@@ -302,6 +303,8 @@ const LAB={geguckt:'✓ Geguckt',angefangen:'▶ Angefangen',offen:'○ Nicht ge
 const AIR={laeuft:'Läuft gerade',angekuendigt:'Geht weiter',beendet:'Beendet'};
 let FR={},fcol=null;
 let CEP={},SPR={},EPT={},CAT={},CIMG={},DET={},BK={},catNorm=null;
+let SC={};fetch('covers/scores.json').then(r=>r.ok?r.json():{}).then(j=>{SC=j||{};rebuild()}).catch(()=>{});
+const rTxt=sc=>sc?'★ '+(sc/20).toFixed(1).replace('.',','):'';
 let FIXS=(()=>{try{return JSON.parse(localStorage.getItem('fixSeasons')||'{}')}catch(e){return{}}})();let items=[],RAW=null,EXTRA={},IMG={},db=null,col=null,local=false;
 const f={status:'',genre:'',q:'',cont:'',lang:'',sort:'title',fav:'',fsk:'',year:'',top:'',friend:'',typ:'',ver:'',studio:'',va:''};
 try{const s=JSON.parse(localStorage.getItem('animeFilter2')||'null');if(s)Object.assign(f,s,{q:''})}catch(e){}
@@ -315,7 +318,7 @@ function clean(id,d){const x=EXTRA[id]||(id.startsWith('al')&&catEntry(id.slice(
   const n={};if(d.n&&typeof d.n==='object')for(const k in d.n){const v=Number(d.n[k]);if(v>0&&v<5000)n[k]=v}
   return{id,title:String(d.title||'Ohne Titel'),status:ST[d.status]?d.status:'offen',lang:d.lang==='dub'?'dub':d.lang==='sub'?'sub':'',
   own:Array.isArray(d.genres)?d.genres.map(String):[],genres:Array.isArray(x.genres)&&x.genres.length?x.genres.map(g=>GDE[g]||String(g)):(Array.isArray(d.genres)?d.genres.map(String):[]),prog:String(d.prog||''),rating:Number(d.rating)||0,note:String(d.note||''),added:Number(d.added)||0,
-  airing:AIR[a.airing]?a.airing:'',airNote:String(a.airNote||''),airSet:!!d.airSet,score:Number(x.score??d.score)||0,mal:Number(x.mal??d.mal)||0,
+  airing:AIR[a.airing]?a.airing:'',airNote:String(a.airNote||''),airSet:!!d.airSet,score:Number(x.score??d.score)||Number(SC[String(EXTRA[id]?.al||(id.startsWith('al')?id.slice(2):''))])||0,mal:Number(x.mal??d.mal)||0,
   sure:(x.sure??d.sure)!==false,match:String(x.match||d.match||''),seasons:FIXS[id]||(Array.isArray(x.seasons)?x.seasons:null),endDate:String(x.endDate||''),rw:!!d.rw,fav:!!d.fav,rec:String(d.rec||''),desc:String(x.desc||''),ranks:Array.isArray(x.ranks)?x.ranks.map(String):[],y0:Number(Array.isArray(x.seasons)&&x.seasons[0]?.y)||Number(x.y)||0,fsk:x.fsk??d.fsk??null,src:(x.src&&typeof x.src==='object'?x.src:null)||SPR[id]?.src||null,
   de:SPR[id]?.de??null,en:SPR[id]?.en??null,ds:SPR[id]?.ds??null,va:Array.isArray(SPR[id]?.va)?SPR[id].va.filter(v=>v&&v.n):[],st:Array.isArray(SPR[id]?.st)?SPR[id].st.map(String):(Array.isArray(x.st)?x.st.map(String):[]),names:Array.isArray(x.names)?x.names.map(String).join(' '):'',w,n}}
 const rebuild=()=>{frIdx=null;if(RAW)RAW.forEach(([id])=>{if(id.startsWith('al')&&CAT[id.slice(2)]&&!BK['detail'+bucket(id.slice(2))])needCat(id.slice(2))});if(RAW)items=RAW.map(([id,d])=>clean(id,d));route()};
@@ -516,7 +519,7 @@ function route(){
 }
 
 /* Entdecken: der ganze Katalog als Startseite */
-const df={genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:''};const ROWN={t:'Gerade angesagt',s:'Diese Season',p:'Am beliebtesten',up:'Kommt bald',neu:'Neu',film:'Filme',klass:'Klassiker vor 2000'};let dN=60,LIVE=null,liveAsked=false;
+const df={genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:'',rat:''};const ROWN={t:'Gerade angesagt',s:'Diese Season',p:'Am beliebtesten',up:'Kommt bald',neu:'Neu',film:'Filme',klass:'Klassiker vor 2000'};let dN=60,LIVE=null,liveAsked=false;
 try{const x=JSON.parse(sessionStorage.getItem('liveRows')||'null');if(x&&Date.now()-x.at<6*3600e3)LIVE=x.rows}catch(e){}
 async function loadLive(){if(liveAsked||LIVE)return;liveAsked=true;const now=new Date(),mo=now.getMonth(),yr=now.getFullYear();const SEA=['WINTER','WINTER','SPRING','SPRING','SPRING','SUMMER','SUMMER','SUMMER','FALL','FALL','FALL','WINTER'][mo];const sy=mo===11?yr+1:yr;
   const q=`query{t:Page(perPage:50){media(type:ANIME,sort:TRENDING_DESC,isAdult:false){id}} s:Page(perPage:50){media(type:ANIME,season:${SEA},seasonYear:${sy},sort:POPULARITY_DESC,isAdult:false){id}} p:Page(perPage:50){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false){id}}}`;
@@ -541,7 +544,7 @@ async function addFriendByName(n){n=String(n||'').trim();if(!n)return false;if(!
   toast(data[0].name+' ist jetzt dein Freund',false);sbFriends();return true}
 const relKey=c=>{const r=c.rel||{};return(r.y||9999)*100+(r.m||13)};
 function dCard(k,mine){const i=mine[k];if(i)return card(i);const c=CAT[k];if(!c)return'';if(!window.MEINE_ANIMES&&!c.doc)loadPart('img',ibucket(k));const im=hd('a',/^\d+$/.test(k)?k:'',CIMG[k]||(c.doc?IMG[c.doc]:''));
-  return`<button class="po offen" data-cat="${esc(k)}"><div class="cv">${im?`<img src="${im}" alt="" loading="lazy">`:initials(String(c.t||''))}<span class="lab nl">+ Nicht gelistet</span></div><b>${esc(c.t)}</b><small${c.up?' class="soon"':''}>${isFilmC(c)?'Film · ':''}${c.up?esc((c.rel&&c.rel.y)?((c.rel.m?MON[c.rel.m-1]+' ':'')+c.rel.y):'Termin offen'):(c.y||'')}</small></button>`}
+  return`<button class="po offen" data-cat="${esc(k)}"><div class="cv">${im?`<img src="${im}" alt="" loading="lazy">`:initials(String(c.t||''))}<span class="lab nl">+ Nicht gelistet</span></div><b>${esc(c.t)}</b><small${c.up?' class="soon"':''}>${SC[k]&&!c.up?`<span style="color:var(--gold,#f5c518)">${rTxt(SC[k])}</span> · `:''}${isFilmC(c)?'Film · ':''}${c.up?esc((c.rel&&c.rel.y)?((c.rel.m?MON[c.rel.m-1]+' ':'')+c.rel.y):'Termin offen'):(c.y||'')}</small></button>`}
 function dMatch(){const n=norm(df.q);if(n&&!catNorm)catMatch('x');
   const mineAl=listByAl();let src=Object.entries(CAT);const yr=new Date().getFullYear();
   const frq=!df.fr&&frFind(df.q);const frk=df.fr||(frq&&frq[0]);
@@ -552,11 +555,11 @@ function dMatch(){const n=norm(df.q);if(n&&!catNorm)catMatch('x');
   else if(df.row==='film')src=src.filter(([k,c])=>c.top&&isFilmC(c));
   else if(df.row==='klass')src=src.filter(([k,c])=>c.top&&c.y&&c.y<2000);
   const rank=new Map(src.map(([k],n)=>[k,n]));
-  let r=src.filter(([k,c])=>{const sp=SPR['al'+k]||(c.doc&&SPR[c.doc])||{};return(!df.ver||verOk.call(null,sp.de,sp.en,sp.ds,df.ver))}).filter(([k,c])=>(!df.genre||(c.g||[]).some(g=>(GDE[g]||g)===df.genre))&&(!df.year||String(Math.floor((c.y||0)/10)*10)===df.year)&&(!df.typ||(df.typ==='film')===isFilmC(c)));
+  let r=src.filter(([k,c])=>{const sp=SPR['al'+k]||(c.doc&&SPR[c.doc])||{};return(!df.ver||verOk.call(null,sp.de,sp.en,sp.ds,df.ver))&&(!df.rat||(SC[k]||0)>=Number(df.rat))}).filter(([k,c])=>(!df.genre||(c.g||[]).some(g=>(GDE[g]||g)===df.genre))&&(!df.year||String(Math.floor((c.y||0)/10)*10)===df.year)&&(!df.typ||(df.typ==='film')===isFilmC(c)));
   if(n&&!(frq&&!df.fr)){const T=new Map(catNorm);const all=r;r=r.filter(([k])=>(T.get(k)||'').includes(n));
     if(n.length>=3){needCh();const have=new Set(r.map(x=>x[0])),ok=new Map(all);for(const ck of chMatch(df.q).filter(k=>CH[k].m).slice(0,12))for(const a of CH[ck].a||[]){const key=String(a);if(!have.has(key)&&ok.has(key)){have.add(key);r.push([key,ok.get(key),ck])}}}}
   const t=(a,b)=>String(a[1].t).localeCompare(String(b[1].t),'de');
-  const base=df.sort==='rank'?(a,b)=>rank.get(a[0])-rank.get(b[0]):df.sort==='rel'?(a,b)=>relKey(a[1])-relKey(b[1])||t(a,b):df.sort==='az'?t:df.sort==='alt'?(a,b)=>(a[1].y||9999)-(b[1].y||9999)||t(a,b):(a,b)=>(b[1].y||0)-(a[1].y||0)||t(a,b);
+  const base=df.sort==='best'?(a,b)=>(SC[b[0]]||0)-(SC[a[0]]||0)||t(a,b):df.sort==='rank'?(a,b)=>rank.get(a[0])-rank.get(b[0]):df.sort==='rel'?(a,b)=>relKey(a[1])-relKey(b[1])||t(a,b):df.sort==='az'?t:df.sort==='alt'?(a,b)=>(a[1].y||9999)-(b[1].y||9999)||t(a,b):(a,b)=>(b[1].y||0)-(a[1].y||0)||t(a,b);
   const rk=([k,c])=>{if(!n)return 0;const ts=[c.t,...(c.n||[])].map(x=>norm(String(x)));return ts.includes(n)?0:ts.some(x=>x.startsWith(n))?1:2};
   return r.sort((a,b)=>(a[2]?1:0)-(b[2]?1:0)||rk(a)-rk(b)||(n&&!!b[1].doc-!!a[1].doc)||base(a,b))}
 function renderDisc(){const mine=listByAl();renderFrBar();
@@ -564,7 +567,7 @@ function renderDisc(){const mine=listByAl();renderFrBar();
   if(!$('#dGenre').options.length){const gs=[...new Set(Object.values(GDE))].sort((a,b)=>a.localeCompare(b,'de'));$('#dGenre').innerHTML='<option value="">Alle Genres</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');
     const ds=[...new Set(Object.values(CAT).map(c=>Math.floor((c.y||0)/10)*10).filter(Boolean))].sort((a,b)=>b-a);$('#dYear').innerHTML='<option value="">Alle Jahre</option>'+ds.map(d=>`<option value="${d}">${d}er</option>`).join('')}
   {const o=Object.entries(FR).map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)}</option>`).join('');const sel=$('#dFr');if(sel.dataset.o!==o){sel.innerHTML='<option value="">Egal</option>'+o;sel.dataset.o=o;sel.value=df.fr}}
-  const filt=df.fr||df.row||df.ver||df.genre||df.year||df.typ||df.q.trim().length>=2||df.sort!=='neu';if(df.row)liveMore(df.row);
+  const filt=df.rat||df.fr||df.row||df.ver||df.genre||df.year||df.typ||df.q.trim().length>=2||df.sort!=='neu';if(df.row)liveMore(df.row);
   $('#dVerNote').hidden=!(df.ver==='de'||df.ver==='omu');$('#dVerNote').textContent='Hinweis: Ob es einen deutschen Dub gibt, weiß ich nur bei rund 1.300 Animes sicher (knapp 400 aus deiner Liste und gut 900 aus dem Katalog). Fehlt ein Anime hier, kann es trotzdem einen geben.';
   $('#dRows').hidden=!!filt;$('#dGrid').hidden=!filt;if(!filt)$('#dChars').innerHTML='';
   if(filt){const r=dMatch();const fk=df.fr||(!df.fr&&frFind(df.q)||[])[0];const fname=fk&&FR[fk]?FR[fk].name:'';
@@ -593,15 +596,15 @@ ${me&&!readOnly()?`<div style="margin-top:12px"><b>Dein Profilbild:</b> ${avImg(
 function renderFrBar(){const el=$('#dFrBar');if(!el)return;const fr=Object.entries(FR);const add=me&&!readOnly()?`<span id="dFrForm" ${fr.length?'hidden':''} style="display:${fr.length?'none':'flex'};gap:8px;flex:1 1 260px"><input id="dFrIn" placeholder="Name des Freundes" maxlength="40" style="flex:1;min-height:40px;font-size:16px"><button class="btn ghost" id="dFrAdd">Hinzufügen</button></span>`:'';
   el.innerHTML=`<b>👥 Geguckt von:</b> ${fr.map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:df.fr===k?'':k}))}' aria-pressed="${df.fr===k}">${avImg(v.av)}${esc(v.name)}</button>`).join(' ')}${fr.length&&add?'<button class="link" id="dFrPlus">+ Freund</button>':fr.length?'':'<span class="lnote">noch keine Freunde.</span>'} ${add}`}
 const dSet=()=>{dN=60;renderDisc();window.scrollTo(0,0)};
-const dSync=()=>{$('#dFr').value=df.fr;if(df.fr||df.genre||df.year||df.typ||df.ver){$('#dFil').hidden=false}$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
+const dSync=()=>{$('#dFr').value=df.fr;$('#dRat').value=df.rat;if(df.rat||df.fr||df.genre||df.year||df.typ||df.ver){$('#dFil').hidden=false}$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
 /* Start-Knopf: alle Suchen und Filter zurücksetzen und zur Startseite */
-function goHome(){Object.assign(df,{genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:''});dSync();$('#dFil').hidden=true;
+function goHome(){Object.assign(df,{genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:'',rat:''});dSync();$('#dFil').hidden=true;
   Object.assign(f,{status:'',genre:'',q:'',cont:'',lang:'',fav:'',fsk:'',year:'',top:'',friend:'',typ:'',ver:'',studio:'',va:''});saveF();$('#q').value='';if($('#mq'))$('#mq').value='';
   if(typeof mf==='object'){mf.q='';mf.status='';mf.cat=''}dN=60;SCR['#e']=0;if(location.hash!=='#e')location.hash='e';else{route()}window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if(!h)return;e.preventDefault();goHome()});
 document.addEventListener('click',e=>{const h=e.target.closest('[data-friends]');if(!h)return;e.preventDefault();goHome();
   setTimeout(()=>{const f2=$('#dFrForm');if(f2){f2.hidden=false;f2.style.display='flex';$('#dFrIn').focus()}$('#dFrBar').scrollIntoView({block:'center'});if(!me)toast('Bitte erst anmelden',false)},200)});
-[['dGenre','genre'],['dYear','year'],['dTyp','typ'],['dSort','sort'],['dVer','ver'],['dFr','fr']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{df[k]=e.target.value;dSet()}));
+[['dGenre','genre'],['dYear','year'],['dTyp','typ'],['dSort','sort'],['dVer','ver'],['dFr','fr'],['dRat','rat']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{df[k]=e.target.value;dSet()}));
 let dqT=0;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{df.q=e.target.value;dN=60;renderDisc()},250)});
 $('#dMore').addEventListener('click',()=>{dN+=60;renderDisc()});
 $('#dFilBtn').addEventListener('click',()=>{const m=$('#dFil');m.hidden=!m.hidden;$('#dFilBtn').setAttribute('aria-expanded',!m.hidden)});
@@ -737,6 +740,7 @@ function renderAnime(i){
   $('#aBody').innerHTML=`
   <div class="hero"><div class="cv">${cover(i)}</div><div>
     <h1>${esc(i.title)}</h1>
+    ${i.score?`<p class="alt" style="margin:-2px 0 6px"><b style="color:#f5c518">${rTxt(i.score)}</b> von 5 · Durchschnitt bei AniList</p>`:''}
     ${!i.sure?`<p class="alt unsure">${i.match?'Zuordnung unsicher: '+esc(i.match):'Nicht gefunden: Bild und Infos fehlen'}</p>`:''}
     ${i.catalog?`<p class="alt">Noch nicht in deiner Liste. Tipp an, um ihn hinzuzufügen:</p><div class="seg" id="aLabMenu" style="margin:0 0 10px">${Object.keys(ST).map(s=>`<button data-v="${s}">${ST[s]}</button>`).join('')}</div>`:`
     <p class="prog"><button class="lab ${i.status}" id="aLab" aria-expanded="false" title="Status ändern" style="cursor:pointer;font:inherit;font-weight:700">${LAB[i.status]} ▾</button> ${esc(progText(i,w,tt))}</p>

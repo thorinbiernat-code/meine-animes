@@ -5,11 +5,12 @@ import json, time, urllib.request, urllib.error, sys
 API = 'https://graphql.anilist.co'
 Q = '''query($i:[Int]){Page(perPage:50){media(id_in:$i,type:ANIME){id format episodes status averageScore meanScore
  title{romaji} startDate{year month day} relations{edges{relationType node{id type}}}}}}'''
+QR = '''query($i:[Int]){Page(perPage:25){media(id_in:$i,type:ANIME){id recommendations(perPage:8,sort:RATING_DESC){nodes{rating mediaRecommendation{id}}}}}}'''
 GROUP_REL = {'PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'SUMMARY'}
 
 
-def post(ids):
-    body = json.dumps({'query': Q, 'variables': {'i': ids}}).encode()
+def post(ids, q=None):
+    body = json.dumps({'query': q or Q, 'variables': {'i': ids}}).encode()
     for attempt in range(8):
         req = urllib.request.Request(API, data=body, headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'meine-animes-update'})
         try:
@@ -66,9 +67,19 @@ def main():
         root = (tv or g)[0]
         out[str(root)] = [[i, info[i]['format'] or '', info[i]['title']['romaji'] or '', info[i]['episodes'], info[i]['status'] or '',
                            (info[i]['startDate'] or {}).get('year'), (info[i]['startDate'] or {}).get('month')] for i in g]
+    # Empfehlungen: "Wer das mochte, mag auch" (nur Titel aus dem Katalog)
+    recs = {}
+    for n in range(0, len(ids), 25):
+        for m in post(ids[n:n + 25], QR):
+            r = [x['mediaRecommendation']['id'] for x in ((m.get('recommendations') or {}).get('nodes') or [])
+                 if x.get('mediaRecommendation') and (x.get('rating') or 0) > 0 and x['mediaRecommendation']['id'] in info]
+            if r:
+                recs[str(m['id'])] = r
+        time.sleep(2.2)
+    json.dump(recs, open('covers/recs.json', 'w', encoding='utf8'), separators=(',', ':'))
     json.dump(scores, open('covers/scores.json', 'w', encoding='utf8'), separators=(',', ':'))
     json.dump(out, open('covers/groups.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
-    print('Bewertungen:', len(scores), 'Gruppen:', len(out))
+    print('Bewertungen:', len(scores), 'Gruppen:', len(out), 'Empfehlungen:', len(recs))
 
 
 main()
