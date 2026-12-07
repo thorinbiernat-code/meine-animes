@@ -1,0 +1,22 @@
+# Holt jede Woche Bewertungen und Staffel-Zusammenhänge von AniList (dauert ca. 15 Minuten).
+name: AniList-Daten aktualisieren
+on:
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: anilist
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/anilist_update.py
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add covers/scores.json covers/groups.json
+          git diff --cached --quiet || (git commit -m "AniList-Daten $(date -u +%Y-%m-%d)" && git pull --rebase && git push)
