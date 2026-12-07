@@ -38,6 +38,15 @@ def main():
             print(n, '/', len(ids), flush=True)
     if len(info) < len(ids) * 0.9:
         raise SystemExit(f'zu wenig Daten ({len(info)} von {len(ids)}), nichts geschrieben')
+    # Nachbarn außerhalb des Katalogs (z. B. Staffel 3) mitladen: deren Verknüpfungen hängen Filme an die Reihe
+    extra = {}
+    nb = sorted({e['node']['id'] for m in info.values() for e in ((m.get('relations') or {}).get('edges') or [])
+                 if e['relationType'] in GROUP_REL and e['node']['type'] == 'ANIME' and e['node']['id'] not in info})
+    for n in range(0, len(nb), 50):
+        for m in post(nb[n:n + 50]):
+            extra[m['id']] = m
+        time.sleep(2.2)
+    print('Nachbarn:', len(extra), flush=True)
     scores = {str(i): (m.get('averageScore') or m.get('meanScore')) for i, m in info.items() if m.get('averageScore') or m.get('meanScore')}
     # Gruppen: Staffeln, Filme und OVAs, die über Vorgänger/Nachfolger/Nebengeschichte zusammenhängen
     parent = {i: i for i in info}
@@ -48,7 +57,7 @@ def main():
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
-    for i, m in info.items():
+    for i, m in list(info.items()) + list(extra.items()):
         for e in (m.get('relations') or {}).get('edges') or []:
             j = e['node']['id']
             # auch über Teile hinweg, die nicht im Katalog stehen (z. B. Staffel 2 verbindet Staffel 1 und den Film)
