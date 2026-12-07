@@ -1,0 +1,31 @@
+# Hält die Seite dauerhaft am Laufen, auch wenn wochenlang niemand draufgeht:
+# - fragt Supabase alle 2 Tage einmal an (kostenlose Projekte pausieren sonst nach 7 Tagen ohne Nutzung)
+# - schreibt einmal im Monat eine kleine Datei ins Repo (GitHub schaltet geplante Abläufe sonst nach 60 Tagen ohne Änderung ab)
+name: Seite wach halten
+on:
+  schedule:
+    - cron: "17 3 */2 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supabase anfragen
+        run: |
+          URL=$(grep -o 'url: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
+          KEY=$(grep -o 'key: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Supabase antwortet mit $code"
+          test "$code" = "200"
+      - name: Monatliches Lebenszeichen
+        run: |
+          M=$(date -u +%Y-%m)
+          if [ "$(cat .wach 2>/dev/null)" != "$M" ]; then
+            echo "$M" > .wach
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .wach && git commit -m "Lebenszeichen $M" && git push
+          fi

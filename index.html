@@ -176,6 +176,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
 <section class="view" id="vDisc" hidden>
   <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Entdecken</h1><nav class="mode"><a href="#e" data-home aria-current="true">⌂ Start</a><a href="#">Meine Animes</a><a href="#m">Manga</a></nav><input id="dq" type="search" placeholder="🔍 Anime oder Freund suchen, z. B. Naruto" aria-label="Anime oder Freund suchen"></div>
   <div class="dtools"><button class="btn ghost" id="dFilBtn" aria-expanded="false">Filter ▾</button><span class="lnote">Anime antippen, dann „Zu meiner Liste hinzufügen".</span></div>
+  <div class="dtools" id="dFrBar"></div>
   <div class="more" id="dFil" hidden>
     <label>Freund<select id="dFr"><option value="">Egal</option></select></label>
     <label>Genre<select id="dGenre"></select></label>
@@ -198,6 +199,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
     <button class="chip st angefangen" data-s="angefangen"><i></i>Angefangen <small id="nA"></small></button>
     <button class="chip st offen" data-s="offen"><i></i>Nicht geguckt <small id="nN"></small></button>
   </div>
+  <div class="dtools" id="lFrBar"></div>
   <div class="pills" id="cats"></div>
   <div class="count"><span id="count"></span><button class="link" id="moreBtn" aria-expanded="false">Mehr Filter</button></div>
   <div class="more" id="more" hidden>
@@ -315,7 +317,7 @@ function clean(id,d){const x=EXTRA[id]||(id.startsWith('al')&&catEntry(id.slice(
   airing:AIR[a.airing]?a.airing:'',airNote:String(a.airNote||''),airSet:!!d.airSet,score:Number(x.score??d.score)||0,mal:Number(x.mal??d.mal)||0,
   sure:(x.sure??d.sure)!==false,match:String(x.match||d.match||''),seasons:FIXS[id]||(Array.isArray(x.seasons)?x.seasons:null),endDate:String(x.endDate||''),rw:!!d.rw,fav:!!d.fav,rec:String(d.rec||''),desc:String(x.desc||''),ranks:Array.isArray(x.ranks)?x.ranks.map(String):[],y0:Number(Array.isArray(x.seasons)&&x.seasons[0]?.y)||Number(x.y)||0,fsk:x.fsk??d.fsk??null,src:(x.src&&typeof x.src==='object'?x.src:null)||SPR[id]?.src||null,
   de:SPR[id]?.de??null,en:SPR[id]?.en??null,ds:SPR[id]?.ds??null,va:Array.isArray(SPR[id]?.va)?SPR[id].va.filter(v=>v&&v.n):[],st:Array.isArray(SPR[id]?.st)?SPR[id].st.map(String):(Array.isArray(x.st)?x.st.map(String):[]),names:Array.isArray(x.names)?x.names.map(String).join(' '):'',w,n}}
-const rebuild=()=>{if(RAW)RAW.forEach(([id])=>{if(id.startsWith('al')&&CAT[id.slice(2)]&&!BK['detail'+bucket(id.slice(2))])needCat(id.slice(2))});if(RAW)items=RAW.map(([id,d])=>clean(id,d));route()};
+const rebuild=()=>{frIdx=null;if(RAW)RAW.forEach(([id])=>{if(id.startsWith('al')&&CAT[id.slice(2)]&&!BK['detail'+bucket(id.slice(2))])needCat(id.slice(2))});if(RAW)items=RAW.map(([id,d])=>clean(id,d));route()};
 fetch('covers/img.json').then(r=>r.ok?r.json():{}).then(j=>{for(const[k,b]of Object.entries(j||{})){try{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));IMG[k]=URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))}catch(e){}}route()}).catch(()=>{});
 /* Katalog: Index sofort im Hintergrund, Details und Bilder pro Teil (id % 50) erst bei Bedarf */
 const bucket=alid=>Number(alid)%20,ibucket=alid=>Number(alid)%100,ebucket=alid=>Number(alid)%100;
@@ -542,7 +544,7 @@ function dMatch(){const n=norm(df.q);if(n&&!catNorm)catMatch('x');
   const base=df.sort==='rank'?(a,b)=>rank.get(a[0])-rank.get(b[0]):df.sort==='rel'?(a,b)=>relKey(a[1])-relKey(b[1])||t(a,b):df.sort==='az'?t:df.sort==='alt'?(a,b)=>(a[1].y||9999)-(b[1].y||9999)||t(a,b):(a,b)=>(b[1].y||0)-(a[1].y||0)||t(a,b);
   const rk=([k,c])=>{if(!n)return 0;const ts=[c.t,...(c.n||[])].map(x=>norm(String(x)));return ts.includes(n)?0:ts.some(x=>x.startsWith(n))?1:2};
   return r.sort((a,b)=>rk(a)-rk(b)||(n&&!!b[1].doc-!!a[1].doc)||base(a,b))}
-function renderDisc(){const mine=listByAl();
+function renderDisc(){const mine=listByAl();renderFrBar();
   if(!Object.keys(CAT).length){$('#dRows').innerHTML='<p class="empty">Katalog wird geladen …</p>';return}
   if(!$('#dGenre').options.length){const gs=[...new Set(Object.values(GDE))].sort((a,b)=>a.localeCompare(b,'de'));$('#dGenre').innerHTML='<option value="">Alle Genres</option>'+gs.map(g=>`<option>${esc(g)}</option>`).join('');
     const ds=[...new Set(Object.values(CAT).map(c=>Math.floor((c.y||0)/10)*10).filter(Boolean))].sort((a,b)=>b-a);$('#dYear').innerHTML='<option value="">Alle Jahre</option>'+ds.map(d=>`<option value="${d}">${d}er</option>`).join('')}
@@ -570,8 +572,10 @@ function renderDisc(){const mine=listByAl();
   h+=row('Klassiker vor 2000',top.filter(([k,c])=>c.y&&c.y<2000).sort((a,b)=>(a[1].y||0)-(b[1].y||0)).map(([k])=>k),{row:'klass',sort:'alt'});
   const fr=Object.values(FR);
   h+=`<section class="frrow"><h3 style="margin:0 0 8px">Freunde</h3>${fr.length?`<p class="lnote" style="margin:0 0 10px">Tippe einen Namen an, um zu sehen, was er oder sie geguckt hat: ${Object.entries(FR).map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:k}))}'>${esc(v.name)}</button>`).join(' ')}</p>`:'<p class="lnote" style="margin:0 0 10px">Noch keine Freunde. Trag den Namen ein, mit dem sich dein Freund angemeldet hat.</p>'}
-    ${me?'<div class="dtools"><input id="dFrIn" placeholder="Name des Freundes" maxlength="40" style="flex:1 1 180px"><button class="btn ghost" id="dFrAdd">Freund hinzufügen</button></div>':''}</section>`;
+</section>`;
   $('#dRows').innerHTML=h}
+function renderFrBar(){const el=$('#dFrBar');if(!el)return;const fr=Object.entries(FR);const add=me&&!readOnly()?`<span id="dFrForm" ${fr.length?'hidden':''} style="display:${fr.length?'none':'flex'};gap:8px;flex:1 1 260px"><input id="dFrIn" placeholder="Name des Freundes" maxlength="40" style="flex:1;min-height:40px;font-size:16px"><button class="btn ghost" id="dFrAdd">Hinzufügen</button></span>`:'';
+  el.innerHTML=`<b>👥 Geguckt von:</b> ${fr.map(([k,v])=>`<button class="chip" data-dfl='${esc(JSON.stringify({fr:df.fr===k?'':k}))}' aria-pressed="${df.fr===k}">${esc(v.name)}</button>`).join(' ')}${fr.length&&add?'<button class="link" id="dFrPlus">+ Freund</button>':fr.length?'':'<span class="lnote">noch keine Freunde.</span>'} ${add}`}
 const dSet=()=>{dN=60;renderDisc();window.scrollTo(0,0)};
 const dSync=()=>{$('#dFr').value=df.fr;if(df.fr||df.genre||df.year||df.typ||df.ver){$('#dFil').hidden=false}$('#dGenre').value=df.genre;$('#dYear').value=df.year;$('#dTyp').value=df.typ;$('#dSort').value=df.sort;$('#dVer').value=df.ver;$('#dq').value=df.q};
 /* Start-Knopf: alle Suchen und Filter zurücksetzen und zur Startseite */
@@ -583,10 +587,10 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if
 let dqT=0;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{df.q=e.target.value;dN=60;renderDisc()},250)});
 $('#dMore').addEventListener('click',()=>{dN+=60;renderDisc()});
 $('#dFilBtn').addEventListener('click',()=>{const m=$('#dFil');m.hidden=!m.hidden;$('#dFilBtn').setAttribute('aria-expanded',!m.hidden)});
-$('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dFrAdd'){if(await addFriendByName($('#dFrIn').value))$('#dFrIn').value='';return}
+$('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dFrPlus'){const f2=$('#dFrForm');f2.hidden=false;f2.style.display='flex';$('#dFrIn').focus();return}if(e.target.id==='dFrAdd'){if(await addFriendByName($('#dFrIn').value))$('#dFrIn').value='';return}
   if(e.target.id==='dFrTry'){await addFriendByName(e.target.dataset.n);return}
   if(e.target.id==='dSelf'){openDlg();return}if(e.target.id==='dReset'){goHome();return}
-  const fl=e.target.closest('[data-dfl]');if(fl){Object.assign(df,{row:'',sort:'neu'},JSON.parse(fl.dataset.dfl));dSync();dSet();return}
+  const fl=e.target.closest('[data-dfl]');if(fl){Object.assign(df,{row:'',sort:'neu',fr:''},JSON.parse(fl.dataset.dfl));dSync();dSet();return}
   const c=e.target.closest('[data-cat]');if(c){go('c/'+c.dataset.cat);return}const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 if(!location.hash&&!/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#e');
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
@@ -604,7 +608,7 @@ function catOk(k,c){const sp=SPR['al'+k]||(c.doc&&SPR[c.doc])||{};
 function filtered(){
   const q=f.q.trim().toLowerCase();
   const v=items.filter(i=>(!f.status||i.status===f.status)&&(!f.genre||i.genres.includes(f.genre))&&(!f.lang||i.lang===f.lang)
-    &&(!f.typ||(f.typ==='film')===isFilm(i))&&verOk(i.de,i.en,i.ds)&&(!f.studio||i.st.includes(f.studio))&&(!f.va||i.va.some(x=>x.n===f.va))&&(!f.cont||(f.cont==='go'?(i.airing==='laeuft'||i.airing==='angekuendigt'):i.airing===f.cont))&&(!f.fav||i.fav)&&(!f.year||String(Math.floor(i.y0/10)*10)===f.year)&&(!f.top||i.ranks.length)&&(!f.friend||(f.friend==='*'?friendsOf(i.id).some(x=>x.rec||x.fav):FR[f.friend]?.a?.[i.id]&&FR[f.friend].a[i.id].s!=='offen'))&&(!f.fsk||i.fsk===Number(f.fsk))
+    &&(!f.typ||(f.typ==='film')===isFilm(i))&&verOk(i.de,i.en,i.ds)&&(!f.studio||i.st.includes(f.studio))&&(!f.va||i.va.some(x=>x.n===f.va))&&(!f.cont||(f.cont==='go'?(i.airing==='laeuft'||i.airing==='angekuendigt'):i.airing===f.cont))&&(!f.fav||i.fav)&&(!f.year||String(Math.floor(i.y0/10)*10)===f.year)&&(!f.top||i.ranks.length)&&(!f.friend||(f.friend==='*'?friendsOf(i.id).some(x=>x.rec||x.fav):FR[f.friend]&&friendsOf(i.id).some(x=>x.n===FR[f.friend].name&&x.s!=='offen')))&&(!f.fsk||i.fsk===Number(f.fsk))
     &&(!q||norm(i.title+' '+i.match+' '+i.names+' '+i.genres.join(' ')+' '+i.st.join(' ')+' '+i.va.map(x=>x.n).join(' ')+' '+i.note).includes(norm(q))));
   const t=(a,b)=>a.title.localeCompare(b.title,'de');
   const cmp={title:t,rating:(a,b)=>b.rating-a.rating||t(a,b),score:(a,b)=>b.score-a.score||t(a,b),added:(a,b)=>b.added-a.added||t(a,b)}[f.sort]||t;
@@ -622,7 +626,10 @@ function catUpcoming(){const have=new Set(items.map(i=>i.id));
 /* Kommt bald: der nächste angekündigte Teil */
 const nextPart=i=>(i.seasons||[]).find(s=>s.s==='NOT_YET_RELEASED')||null;
 const whenTxt=s=>s.y?(s.m?MON[s.m-1]+' ':'')+s.y:'Termin offen';
-const friendsOf=id=>Object.values(FR).map(fr=>fr.a&&fr.a[id]?{n:fr.name,...fr.a[id]}:null).filter(Boolean);
+/* Freunde zu einem Anime: gleiche Listen-Nummer oder gleiche AniList-Nummer (falls einer ihn über den Katalog, der andere über die Liste hat) */
+let frIdx=null,frIdxOf=null;
+function friendsOf(id){if(frIdxOf!==FR||!frIdx){frIdx={};frIdxOf=FR;for(const fr of Object.values(FR))for(const[k,x]of Object.entries(fr.a||{})){const key=frKey(k)||k;(frIdx[key]=frIdx[key]||[]).push({n:fr.name,...x})}}
+  const key=frKey(id)||id;const seen=new Set();return(frIdx[key]||[]).filter(x=>!seen.has(x.n)&&seen.add(x.n))}
 const FS={geguckt:'hat geguckt',angefangen:'guckt gerade',offen:'will gucken'};
 function friendLine(x){return`<li><b>${esc(x.n)}</b> ${esc(FS[x.s]||'')}${x.p?' · '+esc(x.p):''}${x.r?' · '+'★'.repeat(Math.min(5,x.r)):''}${x.fav?' · ♥':''}${x.rec?`<q>${esc(x.rec)}</q>`:''}</li>`}
 function renderFriends(){const ns=Object.entries(FR);$('#friendList').innerHTML=ns.length?'Freunde: '+ns.map(([k,v])=>`${esc(v.name)}<button class="fx" data-delf="${esc(k)}" aria-label="${esc(v.name)} entfernen">×</button>`).join(', '):'Noch keine Freunde geladen.';
@@ -658,6 +665,7 @@ function renderList(){if(!$('#ffriend').options.length)renderFriends();
   if(browse)renderRows();
   const nf=[f.ver,f.typ,f.cont,f.lang,f.fav,f.fsk,f.year,f.top,f.friend].filter(Boolean).length;$('#moreBtn').textContent=nf?`Mehr Filter (${nf})`:'Mehr Filter';
   if($('#q').value!==f.q)$('#q').value=f.q;
+  {const fr=Object.entries(FR);$('#lFrBar').hidden=!fr.length;$('#lFrBar').innerHTML=fr.length?`<b>👥 Hat auch geguckt:</b> ${fr.map(([k,v])=>`<button class="chip" data-lfr="${esc(k)}" aria-pressed="${f.friend===k}">${esc(v.name)}</button>`).join(' ')}`:''}
   const v=filtered();
   const extra=f.ver||f.studio||f.va||f.typ||f.status||f.genre||f.cont||f.lang||f.q||f.fav||f.fsk||f.year||f.top||f.friend;
   $('#count').innerHTML=`${v.length} ${v.length===1?'Anime':'Animes'}`+(f.studio?` · Studio ${esc(f.studio)}`:'')+(f.va?` · Sprecher ${esc(f.va)}`:'')+(extra?` · <button class="link" id="reset">Filter löschen</button>`:'');
@@ -702,6 +710,7 @@ function renderAnime(i){
     <div class="seg" id="aLabMenu" hidden style="margin:-4px 0 10px">${Object.keys(ST).map(s=>`<button data-v="${s}" aria-pressed="${i.status===s}">${ST[s]}</button>`).join('')}</div>
     <div class="stars5" id="aStars" aria-label="Meine Bewertung">${[1,2,3,4,5].map(k=>`<button data-r="${k}" aria-label="${k} Sterne" aria-pressed="${stars(i)>=k}">★</button>`).join('')}</div>
     <button class="favb" id="aFav" aria-pressed="${i.fav}">${i.fav?'♥ Mochte ich sehr':'♡ Mochte ich sehr'}</button>`}
+    ${(()=>{const fs=friendsOf(i.id);return fs.length?`<p class="lnote" style="margin:8px 0">👥 ${fs.map(x=>esc(x.n+' '+(FS[x.s]||'')+(x.p?' ('+x.p+')':''))).join(' · ')}</p>`:''})()}
     ${i.genres.length?`<div class="gchips">${i.genres.map(g=>`<button class="chip" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}</div>`:''}
   </div></div>
   ${i.desc?`<p class="desc">${esc(i.desc)}</p>`:''}
@@ -761,7 +770,7 @@ function slimFriend(j,fallback){const list=Array.isArray(j)?j:j.animes;if(!Array
   for(const d of list){if(!d||!d.id)continue;const w=d.w&&typeof d.w==='object'?Object.values(d.w).reduce((s,x)=>s+(Array.isArray(x)?x.length:0),0):0;
     const st=ST[d.status]?d.status:'offen';a[String(d.id).slice(0,80)]={s:st,p:st==='angefangen'&&w?'bis Folge '+w:'',r:Math.min(5,Number(d.rating)>5?Math.round(d.rating/2):Number(d.rating)||0),fav:!!d.fav,rec:String(d.rec||'').slice(0,300)}}
   return{name:String(j.name||fallback).slice(0,40),a,at:Date.now()}}
-async function saveFriend(key,fr){FR[key]=fr;if(fcol){await fcol.doc(key).set(fr)}else{try{localStorage.setItem('friends',JSON.stringify(FR))}catch(e){}}route();renderFriends()}
+async function saveFriend(key,fr){FR[key]=fr;frIdx=null;if(fcol){await fcol.doc(key).set(fr)}else{try{localStorage.setItem('friends',JSON.stringify(FR))}catch(e){}}route();renderFriends()}
 $('#impF').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
   try{const fr=slimFriend(JSON.parse(await file.text()),file.name.replace(/^animes-|\.json$/g,''));
     if(fr.name.toLowerCase()===($('#myName').value||'').trim().toLowerCase()){toast('Das ist deine eigene Datei',false)}
@@ -773,6 +782,7 @@ $('#imp').addEventListener('change',async e=>{const file=e.target.files[0];if(!f
   if(col&&col.bulk){const L=list.filter(d=>d&&d.id&&d.title).map(d=>{const{id,...rest}=d;return[id,rest]});await col.bulk(L);if(j.mangas&&typeof j.mangas==='object')await mcol.bulk(Object.entries(j.mangas));toast(L.length+' Animes'+(j.mangas?' und '+Object.keys(j.mangas).length+' Mangas':'')+' geladen',false);e.target.value='';return}
   let n=0;for(const d of list){if(!d||!d.id||!d.title)continue;const{id,...rest}=d;if(local){const k=items.findIndex(x=>x.id===id);const c=clean(id,rest);k<0?items.push(c):items[k]=c}else{await col.doc(String(id)).set(rest)}n++}
   if(local){saveLocal();rebuild()}toast(n+' Animes geladen',false)}catch(err){toast('Datei konnte nicht gelesen werden',false)}e.target.value=''});
+$('#lFrBar').addEventListener('click',e=>{const b=e.target.closest('[data-lfr]');if(!b)return;f.friend=f.friend===b.dataset.lfr?'':b.dataset.lfr;saveF();renderList()});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 
 /* Anime-Seite: sofort anzeigen, kurz danach speichern */
