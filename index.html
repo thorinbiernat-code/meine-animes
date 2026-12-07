@@ -174,7 +174,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
 <!-- Start / Liste -->
 <section class="view" id="vHome" hidden></section>
 <section class="view" id="vDisc" hidden>
-  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Entdecken</h1><nav class="mode"><a href="#e" data-home aria-current="true">⌂ Start</a><a href="#">Meine Animes</a><a href="#m">Manga</a></nav><input id="dq" type="search" placeholder="🔍 Anime oder Freund suchen, z. B. Naruto" aria-label="Anime oder Freund suchen"></div>
+  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Entdecken</h1><nav class="mode"><a href="#e" data-home aria-current="true">⌂ Start</a><a href="#">Meine Animes</a><a href="#m">Manga</a><a href="#e" data-friends>👥 Freunde</a></nav><input id="dq" type="search" placeholder="🔍 Anime oder Freund suchen, z. B. Naruto" aria-label="Anime oder Freund suchen"></div>
   <div class="dtools"><button class="btn ghost" id="dFilBtn" aria-expanded="false">Filter ▾</button><span class="lnote">Anime antippen, dann „Zu meiner Liste hinzufügen".</span></div>
   <div class="dtools" id="dFrBar"></div>
   <div class="more" id="dFil" hidden>
@@ -193,7 +193,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
   <p style="text-align:center"><button class="btn ghost" id="dMore" hidden>Mehr zeigen</button></p>
 </section>
 <section class="view" id="vList">
-  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Meine Animes</h1><nav class="mode"><a href="#e" data-home>⌂ Start</a><a href="#" aria-current="true">Meine Animes</a><a href="#m">Manga</a></nav><input id="q" type="search" placeholder="🔍 Anime, Charakter, Sprecher, Studio" aria-label="Suchen: deutscher, japanischer oder englischer Name"></div>
+  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Meine Animes</h1><nav class="mode"><a href="#e" data-home>⌂ Start</a><a href="#" aria-current="true">Meine Animes</a><a href="#m">Manga</a><a href="#e" data-friends>👥 Freunde</a></nav><input id="q" type="search" placeholder="🔍 Anime, Charakter, Sprecher, Studio" aria-label="Suchen: deutscher, japanischer oder englischer Name"></div>
   <div class="pills" id="sPills">
     <button class="chip" data-s="">Alle <small id="nAll"></small></button>
     <button class="chip st geguckt" data-s="geguckt"><i></i>Geguckt <small id="nG"></small></button>
@@ -202,7 +202,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
   </div>
   <div class="dtools" id="lFrBar"></div>
   <div class="pills" id="cats"></div>
-  <div class="count"><span id="count"></span><button class="link" id="moreBtn" aria-expanded="false">Mehr Filter</button></div>
+  <div class="count"><span id="count"></span><button class="link" id="moreBtn" aria-expanded="false">Mehr Filter</button><button class="link" id="printBtn" style="margin-left:12px">🖨 Als PDF / drucken</button></div>
   <div class="more" id="more" hidden>
     <label>Genre<select id="genre"></select></label>
     <label>Art<select id="typ"><option value="">Serien und Filme</option><option value="serie">Nur Serien</option><option value="film">Nur Filme</option></select></label>
@@ -244,7 +244,7 @@ form h2{margin:0;font-size:22px;font-weight:900;color:var(--ink)}
 </section>
 <!-- Manga -->
 <section class="view" id="vMList" hidden>
-  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Meine Mangas</h1><nav class="mode"><a href="#e" data-home>⌂ Start</a><a href="#">Meine Animes</a><a href="#m" aria-current="true">Manga</a></nav><input id="mq" type="search" placeholder="🔍 Manga suchen" aria-label="Manga suchen"></div>
+  <div class="bar"><h1 class="logo" data-home title="Zur Startseite" style="cursor:pointer">Meine Mangas</h1><nav class="mode"><a href="#e" data-home>⌂ Start</a><a href="#">Meine Animes</a><a href="#m" aria-current="true">Manga</a><a href="#e" data-friends>👥 Freunde</a></nav><input id="mq" type="search" placeholder="🔍 Manga suchen" aria-label="Manga suchen"></div>
   <div class="pills" id="mPills">
     <button class="chip" data-s="">Alle <small id="mnAll"></small></button>
     <button class="chip st geguckt" data-s="geguckt"><i></i>Gelesen <small id="mnG"></small></button>
@@ -497,7 +497,7 @@ function renderChar(k){needCh();const c=CH&&CH[k];if(!c){$('#cBody').innerHTML='
   <h2>Kommt vor in</h2><div class="gchips">${an.map(x=>x.mine?`<button class="chip" data-id="${esc(x.id)}">${esc(x.t)}</button>`:`<button class="chip" data-cat="${esc(x.id)}">${esc(x.t)} <small style="color:var(--mut)">nicht gelistet</small></button>`).join('')}</div>`}
 
 /* ---- Ansichten ---- */
-function go(h){location.hash=h}
+function go(h){SCR[location.hash]=window.scrollY;SCRLOCK=Date.now()+800;location.hash=h}
 function catItem(alid){const c=CAT[alid];if(!c)return null;if(c.doc){const it=clean(c.doc,{title:c.t,status:'offen',added:Date.now()});it.catalog=true;return it}needCat(alid);const it=clean('al'+alid,{title:c.t,status:'offen',added:Date.now()});it.catalog=true;return it}
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
@@ -579,7 +579,7 @@ function renderDisc(){const mine=listByAl();renderFrBar();
   const top=all.filter(([k,c])=>c.top);
   const byG=g=>top.filter(([k,c])=>(c.g||[]).includes(g)).sort((a,b)=>(b[1].y||0)-(a[1].y||0)).map(([k])=>k);
   const up=catUpcoming();
-  let h='';
+  DHERO=(LIVE?LIVE.t:newest).filter(k=>CAT[k]).slice(0,12);let h=DHERO.length?dHeroHtml(DHERO[dheroN%DHERO.length]):'';
   if(LIVE){h+=row('Gerade angesagt',LIVE.t,{row:'t',sort:'rank'})+row('Diese Season',LIVE.s,{row:'s',sort:'rank'})+row('Am beliebtesten',LIVE.p,{row:'p',sort:'rank'})}else h+=row('Neu',newest,{row:'neu'});
   if(up.n)h+=`<section class="rrow"><header><h3>Kommt bald</h3><button class="link" data-dfl='${esc(JSON.stringify({row:'up',sort:'rel'}))}'>Alle ${up.n} ›</button></header><div class="strip">${up.html}</div></section>`;
   if(LIVE)h+=row('Neu',newest,{row:'neu'});
@@ -597,8 +597,10 @@ const dSync=()=>{$('#dFr').value=df.fr;if(df.fr||df.genre||df.year||df.typ||df.v
 /* Start-Knopf: alle Suchen und Filter zurücksetzen und zur Startseite */
 function goHome(){Object.assign(df,{genre:'',year:'',typ:'',sort:'neu',q:'',ver:'',row:'',fr:''});dSync();$('#dFil').hidden=true;
   Object.assign(f,{status:'',genre:'',q:'',cont:'',lang:'',fav:'',fsk:'',year:'',top:'',friend:'',typ:'',ver:'',studio:'',va:''});saveF();$('#q').value='';if($('#mq'))$('#mq').value='';
-  if(typeof mf==='object'){mf.q='';mf.status='';mf.cat=''}dN=60;if(location.hash!=='#e')location.hash='e';else{route()}window.scrollTo(0,0)}
+  if(typeof mf==='object'){mf.q='';mf.status='';mf.cat=''}dN=60;SCR['#e']=0;if(location.hash!=='#e')location.hash='e';else{route()}window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const h=e.target.closest('[data-home]');if(!h)return;e.preventDefault();goHome()});
+document.addEventListener('click',e=>{const h=e.target.closest('[data-friends]');if(!h)return;e.preventDefault();goHome();
+  setTimeout(()=>{const f2=$('#dFrForm');if(f2){f2.hidden=false;f2.style.display='flex';$('#dFrIn').focus()}$('#dFrBar').scrollIntoView({block:'center'});if(!me)toast('Bitte erst anmelden',false)},200)});
 [['dGenre','genre'],['dYear','year'],['dTyp','typ'],['dSort','sort'],['dVer','ver'],['dFr','fr']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{df[k]=e.target.value;dSet()}));
 let dqT=0;$('#dq').addEventListener('input',e=>{clearTimeout(dqT);dqT=setTimeout(()=>{df.q=e.target.value;dN=60;renderDisc()},250)});
 $('#dMore').addEventListener('click',()=>{dN+=60;renderDisc()});
@@ -611,7 +613,11 @@ $('#vDisc').addEventListener('click',async e=>{if(e.target.id==='dAvBtn'){needCh
   const ch=e.target.closest('[data-ch]');if(ch){go('ch/'+ch.dataset.ch);return}
   const c=e.target.closest('[data-cat]');if(c){go('c/'+c.dataset.cat);return}const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 if(!location.hash&&!/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.search+'#e');
-window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+/* Scrollposition je Ansicht merken: zurück aus einem Anime landet wieder an derselben Stelle */
+var SCR={},SCRLOCK=0;let curH=location.hash;window.addEventListener('scroll',()=>{if(Date.now()>SCRLOCK)SCR[curH]=window.scrollY},{passive:true});
+window.addEventListener('hashchange',()=>{curH=location.hash;route();const h=location.hash.slice(1),list=h===''||h==='e'||h==='m';const y=list?SCR[curH]||0:0;
+  SCRLOCK=Date.now()+(y?2500:400);window.scrollTo(0,y);if(y){let n=0;const t=setInterval(()=>{if(++n>25||Math.abs(window.scrollY-y)<2){clearInterval(t);SCRLOCK=0;return}window.scrollTo(0,y)},100)}});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 
 const norm=t=>t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const catMatch=q=>{const fl=catFilters();if(!q&&!fl)return[];if(!catNorm)catNorm=Object.entries(CAT).map(([k,c])=>[k,norm(c.t+' '+(c.n||[]).join(' ')+' '+(c.y||'')+' '+(c.g||[]).map(g=>(GDE[g]||g)+' '+g).join(' '))]);const n=norm(q),have=new Set(items.map(i=>i.id));const r=[];for(const[k,t]of catNorm){if(have.has('al'+k)||(CAT[k].doc&&have.has(CAT[k].doc))||(n&&!t.includes(n)&&!(SPR['al'+k]&&norm((SPR['al'+k].st||[]).join(' ')+' '+(SPR['al'+k].va||[]).map(x=>x.n).join(' ')).includes(n))))continue;if(!catOk(k,CAT[k]))continue;r.push(k);if(r.length>=(n?30:60))break}return r.map(catItem).filter(Boolean)};
@@ -632,6 +638,14 @@ function filtered(){
   const cmp={title:t,rating:(a,b)=>b.rating-a.rating||t(a,b),score:(a,b)=>b.score-a.score||t(a,b),added:(a,b)=>b.added-a.added||t(a,b)}[f.sort]||t;
   return v.sort(cmp);
 }
+/* Titelbild oben: wechselt alle 5 Sekunden zwischen angefangenen und Lieblings-Animes (bzw. auf der Startseite: gerade angesagt) */
+let HEROL=[],heroN=0,DHERO=[],dheroN=0;
+const heroHtml=h=>`<div class="hero2" id="hero2">${imgOf(h)?`<div class="bg" style="background-image:url('${imgOf(h)}')"></div>`:''}<div class="in"><div class="cv">${cover(h)}</div><div><h2>${esc(h.title)}</h2><p>${esc(progText(h,watched(h),total(h)))}</p><button class="play" data-id="${esc(h.id)}">▶ ${h.status==='angefangen'?'Weiterschauen':'Öffnen'}</button></div></div></div>`;
+const dHeroHtml=k=>{const c=CAT[k];if(!c)return'';const mine=listByAl()[k];if(mine)return heroHtml(mine).replace('id="hero2"','id="dhero"');const im=hd('a',k,CIMG[k]||(c.doc?IMG[c.doc]:''));
+  return`<div class="hero2" id="dhero">${im?`<div class="bg" style="background-image:url('${im}')"></div>`:''}<div class="in"><div class="cv">${im?`<img src="${im}" alt="">`:initials(c.t)}</div><div><h2>${esc(c.t)}</h2><p>${esc((c.g||[]).slice(0,3).map(g=>GDE[g]||g).join(' · '))}${c.y?' · '+c.y:''}</p><button class="play" data-cat="${esc(k)}">▶ Ansehen</button></div></div></div>`};
+setInterval(()=>{if(document.hidden)return;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT')return;
+  if(!$('#vList').hidden&&HEROL.length>1&&$('#hero2')){heroN=(heroN+1)%HEROL.length;$('#hero2').outerHTML=heroHtml(HEROL[heroN])}
+  if(!$('#vDisc').hidden&&DHERO.length>1&&$('#dhero')){dheroN=(dheroN+1)%DHERO.length;const x=dHeroHtml(DHERO[dheroN]);if(x)$('#dhero').outerHTML=x}},5000);
 const card=(i,soon)=>{const w=watched(i),tt=total(i);const sub=soon?soon:i.status==='angefangen'&&w?`Folge ${w}${tt?' von '+tt:''}`:'';
   return`<button class="po ${i.status}" data-id="${esc(i.id)}"><div class="cv">${cover(i)}<span class="lab ${i.status}">${LAB[i.status]}</span>${i.fav?'<span class="heart">♥</span>':''}${(()=>{const n=friendsOf(i.id).filter(x=>x.s!=='offen').length;return n?`<span class="fr">👥 ${n}</span>`:''})()}</div><b>${esc(i.title)}</b>${sub?`<small${soon?' class="soon"':''}>${esc(sub)}</small>`:''}</button>`};
 /* Kommt bald aus dem Katalog: angekündigte Titel, die nicht in der Liste sind */
@@ -663,8 +677,9 @@ function renderRows(){
   Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,10).forEach(([k])=>rows.push([k,by(i=>i.genres.includes(k),(a,b)=>a.title.localeCompare(b.title,'de')),{genre:k}]));
   const recs=by(i=>friendsOf(i.id).some(x=>x.rec||x.fav));if(recs.length)rows.splice(1,0,['Empfehlungen von Freunden',recs,{friend:'*'}]);
   rows.push(['Geguckt',by(i=>i.status==='geguckt'),{status:'geguckt'}]);
-  const h=items.filter(i=>i.status==='angefangen').sort((a,b)=>b.added-a.added)[0]||items.filter(i=>i.fav)[0];
-  const hero=h?`<div class="hero2">${imgOf(h)?`<div class="bg" style="background-image:url('${imgOf(h)}')"></div>`:''}<div class="in"><div class="cv">${cover(h)}</div><div><h2>${esc(h.title)}</h2><p>${esc(progText(h,watched(h),total(h)))}</p><button class="play" data-id="${esc(h.id)}">▶ ${h.status==='angefangen'?'Weiterschauen':'Öffnen'}</button></div></div></div>`:'';
+  const ang=items.filter(i=>i.status==='angefangen').sort((a,b)=>b.added-a.added).slice(0,8),fv=items.filter(i=>i.fav&&!ang.includes(i)).slice(0,8);
+  HEROL=[];for(let n=0;n<Math.max(ang.length,fv.length);n++){if(ang[n])HEROL.push(ang[n]);if(fv[n])HEROL.push(fv[n])}
+  const h=HEROL.length?HEROL[heroN%HEROL.length]:null;const hero=h?heroHtml(h):'';
   $('#rows').innerHTML=hero+rows.filter(r=>r[1].length||(r[4]&&r[4].n)).map(([t,a,fl,sub,more])=>`<section class="rrow"><header><h3>${esc(t)}</h3><button class="link" data-fl='${esc(JSON.stringify(fl))}'>Alle ${a.length+(more?more.n:0)} ›</button></header><div class="strip">${a.slice(0,40).map(i=>card(i,sub&&sub(i))).join('')}${more?more.html:''}</div></section>`).join('');
 }
 function renderList(){if(!$('#ffriend').options.length)renderFriends();
@@ -801,6 +816,13 @@ $('#imp').addEventListener('change',async e=>{const file=e.target.files[0];if(!f
   if(col&&col.bulk){const L=list.filter(d=>d&&d.id&&d.title).map(d=>{const{id,...rest}=d;return[id,rest]});await col.bulk(L);if(j.mangas&&typeof j.mangas==='object')await mcol.bulk(Object.entries(j.mangas));toast(L.length+' Animes'+(j.mangas?' und '+Object.keys(j.mangas).length+' Mangas':'')+' geladen',false);e.target.value='';return}
   let n=0;for(const d of list){if(!d||!d.id||!d.title)continue;const{id,...rest}=d;if(local){const k=items.findIndex(x=>x.id===id);const c=clean(id,rest);k<0?items.push(c):items[k]=c}else{await col.doc(String(id)).set(rest)}n++}
   if(local){saveLocal();rebuild()}toast(n+' Animes geladen',false)}catch(err){toast('Datei konnte nicht gelesen werden',false)}e.target.value=''});
+$('#printBtn').addEventListener('click',()=>{const v=filtered();const name=myProfile?.name||myName()||'';
+  const grp=['angefangen','geguckt','offen'].map(st=>[st,v.filter(i=>i.status===st)]).filter(x=>x[1].length);
+  const row=i=>{const w=watched(i),tt=total(i);return`<tr><td>${esc(i.title)}${i.fav?' ♥':''}</td><td>${esc(progText(i,w,tt))}</td><td>${i.rating?'★'.repeat(stars(i)):''}</td><td>${esc((i.genres||[]).slice(0,3).join(', '))}</td></tr>`};
+  const html=`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Meine Animes${name?' – '+esc(name):''}</title><style>body{font:12px/1.35 system-ui,sans-serif;margin:24px;color:#000}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ccc;padding:3px 6px;vertical-align:top}td:first-child{font-weight:600;width:42%}p{color:#555;margin:0 0 10px}.no{margin:10px 0}@media print{.no{display:none}}</style></head><body>
+  <h1>Meine Animes${name?' – '+esc(name):''}</h1><p>${v.length} Animes · Stand ${new Date().toLocaleDateString('de-DE')}</p><p class="no"><button onclick="print()">Drucken oder als PDF speichern</button></p>
+  ${grp.map(([st,a])=>`<h2>${esc(ST[st])} (${a.length})</h2><table>${a.map(row).join('')}</table>`).join('')}</body></html>`;
+  const w=window.open('','_blank');if(!w){toast('Bitte Pop-ups für diese Seite erlauben',false);return}w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(e){}},400)});
 $('#lFrBar').addEventListener('click',e=>{const b=e.target.closest('[data-lfr]');if(!b)return;f.friend=f.friend===b.dataset.lfr?'':b.dataset.lfr;saveF();renderList()});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)go('a/'+encodeURIComponent(b.dataset.id))});
 
