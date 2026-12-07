@@ -43,6 +43,7 @@ def main():
     parent = {i: i for i in info}
 
     def find(x):
+        parent.setdefault(x, x)
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
@@ -50,7 +51,8 @@ def main():
     for i, m in info.items():
         for e in (m.get('relations') or {}).get('edges') or []:
             j = e['node']['id']
-            if e['relationType'] in GROUP_REL and e['node']['type'] == 'ANIME' and j in info:
+            # auch über Teile hinweg, die nicht im Katalog stehen (z. B. Staffel 2 verbindet Staffel 1 und den Film)
+            if e['relationType'] in GROUP_REL and e['node']['type'] == 'ANIME':
                 a, b = find(i), find(j)
                 if a != b:
                     parent[b] = a
